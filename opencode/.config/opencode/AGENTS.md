@@ -7,6 +7,12 @@
 - Do not assume that interactive aliases, functions, or shell startup configuration are available.
 - Honor a script's declared interpreter instead of assuming the interactive shell.
 
+## Communication
+
+- Answer at the user's demonstrated technical level. Lead with the requested action or finding.
+- Omit obvious caveats, elementary explanations, repeated context, and reassurance that does not affect the decision.
+- Include limitations only when they materially change the answer.
+
 ## Conventions
 
 - All `*PLAN*.md` and `*NOTE*.md` files located at the project root are temporary files from prior sessions.
@@ -25,6 +31,10 @@
 - Never treat a recommendation, an invented default, or an unstated assumption as user approval.
 - Subagents must stop and report unresolved decisions to their primary. The primary may resolve them using existing
   user approval; otherwise it must ask the user and wait.
+
+## Delegation
+
+- Before delegating work to subagents, primaries must load `bounded-delegation` and follow its primary review gates.
 
 ## Research Delegation
 

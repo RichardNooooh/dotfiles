@@ -57,6 +57,8 @@ Each smell reads *what it is* → *how to fix*; match it against the diff:
 
 ### 4. Spawn both sub-agents in parallel
 
+Load `bounded-delegation` before dispatching the reviews and use its primary review gate before aggregation.
+
 Use two fresh, independent, read-only review subagents: one for Standards and one for Spec. Start them in parallel when supported; otherwise, run them sequentially. Keep their contexts isolated: each receives only its own evidence and brief, not the other axis's findings or instructions.
 
 Pass evidence in a form each selected subagent can use. If it can access the repository, provide the diff command, commit list, and relevant paths; otherwise, include the corresponding diff and source contents in its prompt. If no subagent mechanism is available, state that the two-axis isolation is unavailable before reviewing the axes inline.
@@ -75,9 +77,16 @@ Pass evidence in a form each selected subagent can use. If it can access the rep
 
 If the spec is missing, skip the Spec sub-agent and note this in the final report.
 
-### 5. Aggregate
+### 5. Inspect and aggregate
 
-Present the two reports under `## Standards` and `## Spec` headings, verbatim or lightly cleaned. Do **not** merge or rerank findings — the two axes are deliberately separate (see _Why two axes_).
+Inspect the cited hunks and standards or spec passages yourself before accepting each finding. Check that each
+report covers its assigned scope; a report with no findings still needs a primary check against that scope.
+Resolve unsupported or unclear claims through bounded clarification or evidence checks before presenting them as
+findings. If a claim cannot be verified, identify it as an unresolved limitation rather than an accepted finding;
+make any corrections or exclusions explicit.
+
+Present the checked reports under `## Standards` and `## Spec` headings. Preserve attribution and the separation
+between axes. Do **not** merge or rerank findings — the two axes are deliberately separate (see _Why two axes_).
 
 End with a one-line summary: total findings per axis, and the worst issue _within each axis_ (if any). Don't pick a single winner across axes — that's the reranking the separation exists to prevent.
 

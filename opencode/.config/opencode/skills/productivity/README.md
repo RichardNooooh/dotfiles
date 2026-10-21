@@ -12,5 +12,6 @@ General workflows and skills for thinking, handoffs, learning, and skill authori
 
 ## Loadable Skills
 
+- **[bounded-delegation](bounded-delegation/SKILL.md)** - Delegate concise assignments with safe parallelism and primary inspection before acceptance or dependent follow-on work.
 - **[grilling](grilling/SKILL.md)** - Interview the user through breadth-first design-tree rounds to stress-test a plan, decision, or idea before acting.
 - **[writing-for-agents](writing-for-agents/SKILL.md)** - Write documents for agents, including skills, `AGENTS.md`, and referenced guidance.
