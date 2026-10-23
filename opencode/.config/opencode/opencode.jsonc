@@ -20,7 +20,7 @@
         "command": [
           "npx",
           "-y",
-          "mcp-remote@0.1.38",
+          "mcp-remote@0.15.2",
           "https://mcp-crawl.citadel.lab.answerisnoh.dev/mcp/sse",
           "--transport",
           "sse-only",
