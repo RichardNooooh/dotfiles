@@ -32,6 +32,12 @@
 - Subagents must stop and report unresolved decisions to their primary. The primary may resolve them using existing
   user approval; otherwise it must ask the user and wait.
 
+## Skills
+
+When a skill is relevant or an instruction directs you to load it, follow its full instructions already available
+in context. Load the skill if those instructions are missing. Reload an available skill only when the user
+explicitly requests it.
+
 ## Delegation
 
 - Before delegating work to subagents, primaries must load `bounded-delegation` and follow its primary review gates.
