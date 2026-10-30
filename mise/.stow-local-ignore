@@ -1,1 +1,3 @@
 (^|/)\.config/mise/latex-preview/node_modules(/|$)
+(^|/)\.config/mise/jupyter-mcp/\.venv(/|$)
+(^|/)\.config/mise/jupyter-mcp/__pycache__(/|$)

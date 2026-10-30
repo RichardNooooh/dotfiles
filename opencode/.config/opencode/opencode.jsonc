@@ -27,6 +27,16 @@
           "--header",
           "Authorization: Bearer ${CRAWL4AI_API_TOKEN}"
         ]
+      },
+      "jupyter": {
+        "type": "local",
+        "command": [
+          "mise",
+          "exec",
+          "--",
+          "/home/rnoh/.config/mise/jupyter-mcp/connect-mcp"
+        ],
+        "disabled": true
       }
     }
   },

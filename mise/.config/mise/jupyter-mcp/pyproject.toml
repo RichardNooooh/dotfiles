@@ -1,0 +1,10 @@
+[project]
+name = "jupyter-mcp"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "anywidget>=0.11.0,<0.12",
+    "jupyter-mcp-server==2.2.4",
+    "jupyterlab>=4.6.5",
+    "jupyterlab-widgets>=3.0.17",
+]

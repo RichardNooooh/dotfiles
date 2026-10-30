@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly server_venv="${HOME}/.local/share/jupyter-mcp/venv"
+readonly server_python="${server_venv}/bin/python"
+config_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+readonly config_dir
+
+repo_root=
+kernel_python=
+kernel_name=
+kernel_display_name=
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --repo-root)
+      repo_root=${2:?missing value for --repo-root}
+      shift 2
+      ;;
+    --kernel-python)
+      kernel_python=${2:?missing value for --kernel-python}
+      shift 2
+      ;;
+    --kernel-name)
+      kernel_name=${2:?missing value for --kernel-name}
+      shift 2
+      ;;
+    --kernel-display-name)
+      kernel_display_name=${2:?missing value for --kernel-display-name}
+      shift 2
+      ;;
+    *)
+      printf 'Unknown argument: %s\n' "$1" >&2
+      exit 2
+      ;;
+  esac
+done
+
+if [ -z "$repo_root" ] || [ -z "$kernel_python" ] || [ -z "$kernel_name" ] || [ -z "$kernel_display_name" ]; then
+  printf '%s\n' 'Usage: launch-lab --repo-root PATH --kernel-python PATH --kernel-name NAME --kernel-display-name NAME' >&2
+  exit 2
+fi
+
+if [ "${kernel_name,,}" = python3 ]; then
+  printf '%s\n' '--kernel-name must be a project-specific name, not python3.' >&2
+  exit 2
+fi
+
+sync_instruction='UV_PROJECT_ENVIRONMENT=~/.local/share/jupyter-mcp/venv uv sync --locked --project ~/.config/mise/jupyter-mcp --python 3.13.15'
+if [ ! -x "$server_python" ]; then
+  printf 'Jupyter MCP server environment is missing. Run: %s\n' "$sync_instruction" >&2
+  exit 1
+fi
+
+if ! "$server_python" -c '
+import importlib.metadata as metadata
+expected = ("2.2.4", "4.6.5", "2.21.1")
+actual = tuple(metadata.version(name) for name in ("jupyter-mcp-server", "jupyterlab", "jupyter-server"))
+raise SystemExit(actual != expected)
+'; then
+  printf 'Jupyter MCP server environment does not match the lock. Run: %s\n' "$sync_instruction" >&2
+  exit 1
+fi
+
+if [ ! -x "$kernel_python" ]; then
+  printf 'Experiments interpreter is missing: %s\n' "$kernel_python" >&2
+  printf '%s\n' 'Create it with the experiments project tooling; this task will not sync it automatically.' >&2
+  exit 1
+fi
+
+# Canonicalize the repository for stable cache keys without resolving the
+# interpreter symlink: resolving .venv/bin/python would bypass its environment.
+repo_root="$(cd -- "$repo_root" && pwd -P)"
+kernel_python="$(cd -- "$(dirname -- "$kernel_python")" && pwd -P)/$(basename -- "$kernel_python")"
+repo_key="$("$server_python" -c 'import hashlib, sys; print(hashlib.sha256(sys.argv[1].encode()).hexdigest())' "$repo_root")"
+project_cache="${XDG_CACHE_HOME:-${HOME}/.cache}/jupyter-mcp/projects/${repo_key}"
+project_data="${project_cache}/share/jupyter"
+project_jupyter_path="${project_data}${JUPYTER_PATH:+:${JUPYTER_PATH}}"
+
+# Another Jupyter server is an operator decision, not something this task may
+# replace or terminate.
+if ! server_list=$("$server_python" -m jupyter_server list --json 2>/dev/null); then
+  printf '%s\n' 'Unable to determine whether a Jupyter server is already running; refusing to start.' >&2
+  exit 1
+fi
+if [ -n "$server_list" ]; then
+  printf '%s\n' 'A Jupyter server is already running; refusing to start another one.' >&2
+  exit 1
+fi
+
+# Detect this exact endpoint before launch. Jupyter is also given zero
+# retries, so an unavoidable bind race fails rather than choosing another port.
+if ! "$server_python" -c '
+import socket
+try:
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    listener.bind(("127.0.0.1", 8899))
+except OSError:
+    raise SystemExit(1)
+else:
+    listener.close()
+'; then
+  printf '%s\n' 'Jupyter MCP cannot start: 127.0.0.1:8899 is already in use.' >&2
+  exit 1
+fi
+
+# Register the explicit project name and a process-scoped compatibility alias
+# for clients that request python3. Refresh both on every launch, without
+# changing dependencies or overwriting the server environment's python3 spec.
+if ! "$kernel_python" -m ipykernel install --prefix "$server_venv" --name "$kernel_name" --display-name "$kernel_display_name" >/dev/null; then
+  printf '%s\n' 'Unable to register the project analysis kernel.' >&2
+  exit 1
+fi
+if ! JUPYTER_PATH="$project_jupyter_path" "$kernel_python" -m ipykernel install --prefix "$project_cache" --name python3 --display-name "$kernel_display_name" >/dev/null; then
+  printf '%s\n' 'Unable to register the project python3 kernel alias; refusing to start.' >&2
+  exit 1
+fi
+
+child_pid=
+
+# shellcheck disable=SC2329 # Invoked by the EXIT trap.
+cleanup() {
+  local status=$?
+  trap - EXIT HUP INT TERM
+  if [ -n "$child_pid" ] && kill -0 "$child_pid" 2>/dev/null; then
+    kill -TERM "$child_pid" 2>/dev/null || true
+    wait "$child_pid" 2>/dev/null || true
+  fi
+  exit "$status"
+}
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+env \
+  -u JUPYTER_TOKEN \
+  -u JUPYTER_TOKEN_FILE \
+  -u JUPYTER_PASSWORD \
+  -u JUPYTER_PASSWORD_FILE \
+  -u JUPYTER_CONFIG_DIR \
+  -u JUPYTER_CONFIG_PATH \
+  JUPYTER_PATH="$project_jupyter_path" \
+  "$server_python" -m jupyterlab \
+  --config "$config_dir/jupyter_server_config.py" \
+  --ServerApp.root_dir="$repo_root" &
+child_pid=$!
+
+set +e
+wait "$child_pid"
+child_status=$?
+set -e
+child_pid=
+exit "$child_status"

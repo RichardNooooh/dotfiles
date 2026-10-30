@@ -1,0 +1,30 @@
+#!/usr/bin/bash
+set -euo pipefail
+
+readonly jupyter_url='http://127.0.0.1:8899'
+readonly server_python="${HOME}/.local/share/jupyter-mcp/venv/bin/python"
+
+if ! (exec 3<>/dev/tcp/127.0.0.1/8899) 2>/dev/null; then
+  printf '%s\n' 'jupyter-mcp: Lab is unavailable at http://127.0.0.1:8899; start jupyter:lab first' >&2
+  exit 1
+fi
+
+unset TRANSPORT START_NEW_CODE_SANDBOX
+unset DOCUMENT_ID CODE_SANDBOX_ID
+unset DOCUMENT_PROVIDER PROVIDER SANDBOX_VARIANT
+unset CODE_SANDBOX_URL CODE_SANDBOX_TOKEN CODE_SANDBOX_PASSWORD
+unset DOCUMENT_URL DOCUMENT_TOKEN DOCUMENT_PASSWORD
+unset JUPYTER_URL JUPYTER_TOKEN JUPYTER_TOKEN_FILE
+unset JUPYTER_PASSWORD JUPYTER_PASSWORD_FILE
+
+export JUPYTER_URL="$jupyter_url"
+# jupyter-mcp-server reads this supported environment variable when no CLI
+# token argument is supplied. An empty value explicitly selects no auth.
+export JUPYTER_TOKEN=''
+
+exec "$server_python" -m jupyter_mcp_server \
+  --transport stdio \
+  --start-new-code-sandbox false \
+  --document-provider jupyter \
+  --sandbox-variant jupyter-server \
+  --jupyter-url "$jupyter_url"
