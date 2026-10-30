@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Name=KakaoTalk
+Comment=KakaoTalk messenger using its dedicated Wine prefix
+Exec=/home/rnoh/Applications/KakaoTalk/launch-app.sh
+TryExec=/home/rnoh/Applications/KakaoTalk/launch-app.sh
+Icon=system-users
+Terminal=false
+Type=Application
+Categories=Network;InstantMessaging;
+StartupNotify=false

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=KakaoTalk
+MimeType=x-scheme-handler/kakaotalk;
+Exec=env "WINEPREFIX=/home/rnoh/Applications/KakaoTalk/.wine-prefix" wine start %u
+NoDisplay=true
+StartupNotify=true
+Icon=DDB7_KakaoTalk.0
