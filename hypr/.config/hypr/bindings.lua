@@ -70,5 +70,29 @@ o.bind("SUPER + SHIFT + SLASH", "Keybindings", "omarchy-menu-keybindings")
 
 -- Move push-to-talk dictation from F9 to SUPER+D.
 hl.unbind("F9")
-o.bind("SUPER + D", "Start dictation (push-to-talk)", "voxtype record start")
-o.bind("SUPER + D", "Stop dictation (push-to-talk)", "voxtype record stop", { release = true })
+local dictation_held = false
+o.bind("SUPER + D", "Start dictation (push-to-talk)", function()
+  if not dictation_held then
+    dictation_held = true
+    hl.exec_cmd("voxtype record start")
+  end
+end)
+-- Super may be released before D. Only stop a recording started by this chord,
+-- and let ordinary D releases reach applications without issuing stop commands.
+-- transparent prevents Super release from shadowing this listener while D is held.
+o.bind("D", "Stop dictation (push-to-talk)", function()
+  if dictation_held then
+    dictation_held = false
+    hl.exec_cmd("voxtype record stop")
+  end
+end, { release = true, ignore_mods = true, non_consuming = true, transparent = true })
+
+-- Voxtype's output hooks isolate synthetic typing from held Super modifiers.
+-- Do not enter this submap during recording: D release must still stop it.
+hl.define_submap("voxtype_suppress", function()
+  for _, key in ipairs({ "SUPER_L", "SUPER_R", "Control_L", "Control_R", "Alt_L", "Alt_R", "Shift_L", "Shift_R" }) do
+    o.bind(key, nil, "true")
+  end
+  -- Upstream warns that binding Escape here drops wtype's first character.
+  o.bind("F12", "Exit Voxtype output protection", hl.dsp.submap("reset"))
+end)

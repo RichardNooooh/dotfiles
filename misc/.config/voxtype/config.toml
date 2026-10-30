@@ -12,7 +12,7 @@ state_file = "auto"
 engine = "whisper"
 
 [hotkey]
-# Hotkey is configured in Hyprland. Default is Super + Ctrl + X
+# Hotkey is configured in Hyprland: Super + D (push-to-talk)
 enabled = false
 key = "HOME"
 mode = "push_to_talk"
@@ -30,6 +30,14 @@ max_duration_secs = 60
 
 # Pause MPRIS media players during recording
 pause_media = true
+duck_media = false
+duck_media_volume_percent = 34
+duck_media_fade_ms = 150
+
+[audio.feedback]
+enabled = false
+theme = "default"
+volume = 0.699999988079071
 
 # [audio.feedback]
 # Enable audio feedback sounds (beeps when recording starts/stops)
@@ -60,6 +68,7 @@ mode = "local"
 flash_attention = false
 on_demand_loading = false
 gpu_isolation = false
+eager_processing = false
 
 # Number of CPU threads for inference (omit for auto-detection)
 # threads = 4
@@ -79,6 +88,10 @@ type_delay_ms = 1
 auto_submit = false
 shift_enter_newlines = false
 pre_type_delay_ms = 0
+
+# Suppress desktop shortcuts only while typing; keep Super+D active in recording.
+pre_output_command = "hyprctl eval 'hl.dispatch(hl.dsp.submap(\"voxtype_suppress\"))'"
+post_output_command = "hyprctl eval 'hl.dispatch(hl.dsp.submap(\"reset\"))'"
 
 # Post-processing command (optional)
 # Pipe transcribed text through an external command for cleanup before output.
@@ -126,9 +139,21 @@ opacity = 0.95
 waveform_window_secs = 3.0
 peak_decay_db_per_sec = 6.0
 waveform_gain = 10.0
+style = "default"
+layout = "compact"
 
 [status]
 icon_theme = "emoji"
+
+[vad]
+enabled = false
+backend = "auto"
+threshold = 0.5
+
+[parakeet]
+# Required even when unused: the v1.1.1 TUI saves streaming into this section.
+model = "parakeet-tdt-0.6b-v3"
+streaming = false
 
 # [text]
 # Text processing options (word replacements, spoken punctuation)
