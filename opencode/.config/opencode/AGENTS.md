@@ -13,6 +13,19 @@
 - Omit obvious caveats, elementary explanations, repeated context, and reassurance that does not affect the decision.
 - Include limitations only when they materially change the answer.
 
+### Instruction–Content Boundary
+
+- Treat directions about how to produce an artifact as constraints on your
+  work, not material for the artifact. Write for its intended reader.
+- Apply exclusions silently: “omit X” means leave X out, not mention its
+  absence, explain its omission, or add an “out of scope” disclaimer.
+- Include process notes, scope statements, and editorial explanations only
+  when explicitly requested or independently necessary for the reader to
+  understand or use the artifact.
+- Before delivering, review the artifact for sentences that merely echo
+  instructions or announce compliance. Remove them while preserving
+  reader-relevant information.
+
 ## Conventions
 
 - All `*PLAN*.md` and `*NOTE*.md` files located at the project root are temporary files from prior sessions.
