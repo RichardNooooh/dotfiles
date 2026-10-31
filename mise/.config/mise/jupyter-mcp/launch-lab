@@ -10,6 +10,7 @@ repo_root=
 kernel_python=
 kernel_name=
 kernel_display_name=
+trust_repo_notebooks=false
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --repo-root)
@@ -28,6 +29,10 @@ while [ "$#" -gt 0 ]; do
       kernel_display_name=${2:?missing value for --kernel-display-name}
       shift 2
       ;;
+    --trust-repo-notebooks)
+      trust_repo_notebooks=true
+      shift
+      ;;
     *)
       printf 'Unknown argument: %s\n' "$1" >&2
       exit 2
@@ -36,7 +41,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 if [ -z "$repo_root" ] || [ -z "$kernel_python" ] || [ -z "$kernel_name" ] || [ -z "$kernel_display_name" ]; then
-  printf '%s\n' 'Usage: launch-lab --repo-root PATH --kernel-python PATH --kernel-name NAME --kernel-display-name NAME' >&2
+  printf '%s\n' 'Usage: launch-lab --repo-root PATH --kernel-python PATH --kernel-name NAME --kernel-display-name NAME [--trust-repo-notebooks]' >&2
   exit 2
 fi
 
@@ -75,6 +80,10 @@ repo_key="$("$server_python" -c 'import hashlib, sys; print(hashlib.sha256(sys.a
 project_cache="${XDG_CACHE_HOME:-${HOME}/.cache}/jupyter-mcp/projects/${repo_key}"
 project_data="${project_cache}/share/jupyter"
 project_jupyter_path="${project_data}${JUPYTER_PATH:+:${JUPYTER_PATH}}"
+trust_environment=()
+if [ "$trust_repo_notebooks" = true ]; then
+  trust_environment=("JUPYTER_MCP_TRUSTED_ROOT=$repo_root")
+fi
 
 # Another Jupyter server is an operator decision, not something this task may
 # replace or terminate.
@@ -94,13 +103,13 @@ import socket
 try:
     listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-    listener.bind(("127.0.0.1", 8899))
+    listener.bind(("0.0.0.0", 8899))
 except OSError:
     raise SystemExit(1)
 else:
     listener.close()
 '; then
-  printf '%s\n' 'Jupyter MCP cannot start: 127.0.0.1:8899 is already in use.' >&2
+  printf '%s\n' 'Jupyter MCP cannot start: 0.0.0.0:8899 is already in use.' >&2
   exit 1
 fi
 
@@ -140,7 +149,9 @@ env \
   -u JUPYTER_PASSWORD_FILE \
   -u JUPYTER_CONFIG_DIR \
   -u JUPYTER_CONFIG_PATH \
+  -u JUPYTER_MCP_TRUSTED_ROOT \
   JUPYTER_PATH="$project_jupyter_path" \
+  "${trust_environment[@]}" \
   "$server_python" -m jupyterlab \
   --config "$config_dir/jupyter_server_config.py" \
   --ServerApp.root_dir="$repo_root" &
