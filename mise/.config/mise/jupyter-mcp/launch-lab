@@ -126,6 +126,7 @@ if ! JUPYTER_PATH="$project_jupyter_path" "$kernel_python" -m ipykernel install 
 fi
 
 child_pid=
+workspace_dir=
 
 # shellcheck disable=SC2329 # Invoked by the EXIT trap.
 cleanup() {
@@ -135,12 +136,24 @@ cleanup() {
     kill -TERM "$child_pid" 2>/dev/null || true
     wait "$child_pid" 2>/dev/null || true
   fi
+  if [ -n "$workspace_dir" ]; then
+    if ! rm -rf -- "$workspace_dir"; then
+      printf 'Unable to remove disposable JupyterLab workspace directory: %s\n' "$workspace_dir" >&2
+    fi
+  fi
   exit "$status"
 }
 trap cleanup EXIT
 trap 'exit 129' HUP
 trap 'exit 130' INT
 trap 'exit 143' TERM
+
+# UI restoration is disposable for every project. Never reuse or clear an
+# inherited workspace directory; cleanup owns only this launch's fresh directory.
+if ! workspace_dir="$(mktemp -d -- "${TMPDIR:-/tmp}/jupyterlab-workspaces.XXXXXXXXXX")"; then
+  printf '%s\n' 'Unable to create a disposable JupyterLab workspace directory; refusing to start.' >&2
+  exit 1
+fi
 
 env \
   -u JUPYTER_TOKEN \
@@ -151,6 +164,7 @@ env \
   -u JUPYTER_CONFIG_PATH \
   -u JUPYTER_MCP_TRUSTED_ROOT \
   JUPYTER_PATH="$project_jupyter_path" \
+  JUPYTERLAB_WORKSPACES_DIR="$workspace_dir" \
   "${trust_environment[@]}" \
   "$server_python" -m jupyterlab \
   --config "$config_dir/jupyter_server_config.py" \

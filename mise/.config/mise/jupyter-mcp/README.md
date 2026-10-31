@@ -39,15 +39,40 @@ analysis remains reproducible without it.
    mise exec -- ~/.config/mise/jupyter-mcp/connect-mcp
    ```
 
+   EVE Market sets `REQUEST_TIMEOUT=60` and
+   `WEBSOCKETS_MAX_BODY_SIZE=67108864` in its project `mise.toml` under
+   `[env]`. Launching the connector from that repository picks them up through
+   `mise exec`. These settings apply to mise-managed commands in that project,
+   not globally; there is no separate global MCP task.
+
 The MCP transport is local Datalayer stdio with no authentication token and no
 `mcp-remote` transport. The integrated `/mcp` extension may remain installed,
 but this connection does not rely on it.
+
+The server project pins `jupyter-nbmodel-client` to Git revision
+`87592e723660594e9b6f4008a727d9118db2ea3e`, which fixes silent unsuccessful
+initial synchronization being returned as an empty notebook by raising an
+explicit connection/synchronization error ([upstream PR #67](https://github.com/datalayer/jupyter-nbmodel-client/pull/67)).
+The project limits and timeouts provide precautionary headroom; the original
+incident trigger is still not established. Migrate only to a published release
+containing this fix: remove the Git source, update the lock, and revalidate the
+replacement.
 
 ## Runtime contract
 
 - Lab binds to `0.0.0.0:8899`, runs in the foreground, does not open a
   browser, and does not choose a fallback port or kernel. Launching Lab alone
   does not start a kernel.
+- Workspace UI state is always disposable. Every launch gets a fresh private
+  temporary directory through `JUPYTERLAB_WORKSPACES_DIR`, overriding any inherited
+  value. Tabs, layout, and workspace selection can persist during that server's
+  lifetime, but are not restored on the next launch. There is no persistence flag.
+  The launcher removes only its own directory after the server exits, including
+  on handled HUP, INT, and TERM signals, while preserving the exit status.
+  Forced termination such as SIGKILL can leave an unused temporary directory.
+  Notebook files and outputs, collaboration history, trust, settings, and
+  kernelspecs are not reset. Previously saved workspace directories are neither
+  loaded nor deleted by normal launches.
 - Every project using `launch-lab` gets a `python3` kernelspec pointing to its
   supplied absolute analysis interpreter, with its supplied display label. The
   explicit project kernelspec remains registered too. The generic `python3`
@@ -143,6 +168,9 @@ the returned cell ID or index rather than assuming a notebook position.
   new Lab instance.
 - **MCP cannot attach:** ensure Lab is still running, then run `/mcps`, select
   `jupyter`, and choose **Connect**.
+- **Old tabs after a server restart:** reload any browser page left open from the
+  previous server. Disposable server-side workspaces do not close documents held
+  by an already-running browser page or fix collaboration-library lifecycle races.
 - **Wrong environment:** inspect the running kernel, not just its name: `python3`
   is expected for MCP-created kernels. Confirm that Lab was started by this
   project's mise task after the launcher update. A previously running server
@@ -159,7 +187,9 @@ python -m unittest discover -s ~/.config/mise/jupyter-mcp -p 'test_launch_lab.py
 
 The tests use temporary fake server/analysis entrypoints to check cache scoping,
 search-path precedence, spec refresh, trust opt-in isolation, and refusal to launch
-on failure.
+on failure. They also check fresh private workspace directories, inherited-path
+isolation, cleanup on normal/error exits and handled signals, and preservation of
+previously saved workspaces.
 
 Run the complete launcher, server-configuration, and trust-policy tests in the
 locked server environment:
@@ -175,6 +205,13 @@ The server-configuration tests check the network binding, disabled authenticatio
 and retained browser protections without starting a server.
 
 ## Verification status
+
+Disposable-workspace acceptance passed on 2026-10-30 with two real Lab launches
+using an isolated home, project, and runtime directory. Each launch started with
+an empty workspace list, saved UI state through the workspace API, and removed its
+private workspace directory after shutdown. The second launch did not restore the
+first launch's UI state. An inherited workspace directory remained unchanged; no
+notebooks or kernels were used.
 
 Passwordless backend acceptance passed: 18 MCP tools, two recorded executions,
 saved text/image outputs, and stdio/server restart reconnects without rerunning
