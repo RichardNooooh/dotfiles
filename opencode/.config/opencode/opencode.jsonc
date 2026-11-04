@@ -73,6 +73,7 @@
     // Default approval, followed by established global exceptions.
     {"action": "*", "resource": "*", "effect": "ask"},
     {"action": "codex_*", "resource": "*", "effect": "deny"},
+    {"action": "codex-*", "resource": "*", "effect": "deny"},
     {"action": "exa_*", "resource": "*", "effect": "allow"},
     {"action": "mcp_search_*", "resource": "*", "effect": "allow"},
     {"action": "mcp_crawl_*", "resource": "*", "effect": "allow"},
@@ -278,7 +279,18 @@
   "providers": {
     "openai": {
       "models": {
-        "gpt-5.6-terra": {
+        "gpt-6.1-terra": {
+          "variants": [
+            {
+              "id": "reasoning-medium-verbosity-low",
+              "settings": {
+                "reasoningEffort": "medium",
+                "textVerbosity": "low"
+              }
+            }
+          ]
+        },
+        "gpt-6.1-terra-fast": {
           "variants": [
             {
               "id": "reasoning-medium-verbosity-low",
@@ -307,7 +319,7 @@
             }
           ]
         },
-        "gpt-5.6-luna": {
+        "gpt-6-luna": {
           "variants": [
             {
               "id": "reasoning-medium-verbosity-low",
@@ -326,7 +338,7 @@
       "disabled": true,
       "description": "Search, inspect, and summarize previous OpenCode sessions and related documentation.",
       "mode": "primary",
-      "model": "openai/gpt-5.6-terra#reasoning-medium-verbosity-low",
+      "model": "openai/gpt-6.1-terra#reasoning-medium-verbosity-low",
       "system": "Use conversation history, local read-only inspection, and external research to answer questions. Do not modify files or execute shell commands.",
       "permissions": [
         {
@@ -393,7 +405,7 @@
     "explore": {
       "description": "Use to locate code, trace behavior, summarize basic findings, and perform other simple read-only work. Do not plan or make suggestions.",
       "mode": "subagent",
-      "model": "openai/gpt-5.6-luna#reasoning-medium-verbosity-low",
+      "model": "openai/gpt-6-luna#reasoning-medium-verbosity-low",
       "permissions": [
         {
           "action": "edit",

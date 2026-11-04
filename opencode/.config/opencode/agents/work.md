@@ -1,7 +1,7 @@
 ---
 description: "Use for implementation, refactoring, tests, validation, and other non-specialized work."
 mode: subagent
-model: openai/gpt-5.6-terra-fast#medium
+model: openai/gpt-6.1-terra#reasoning-medium-verbosity-low
 permissions:
   - action: question
     resource: "*"

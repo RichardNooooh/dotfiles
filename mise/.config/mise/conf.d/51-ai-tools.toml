@@ -1,3 +1,7 @@
+[tools.opencode]
+version = "latest"
+minimum_release_age = "1d"
+
 [tools."npm:oc-codex-multi-auth"]
 version = "latest"
 allow_low_downloads = true
