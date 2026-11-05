@@ -1,5 +1,5 @@
 -- Change the default Omarchy look'n'feel.
-o.window({ tag = "default-opacity" }, { opacity = "0.95 0.85" })
+o.window({ tag = "transparent-window" }, { opacity = "0.95 0.85" })
 
 hl.config({
 	general = {
@@ -61,3 +61,8 @@ hl.config({
 --     column_width = 0.97,
 --   },
 -- })
+
+-- Opt another application in to Omarchy's standard transparency.
+-- Find its class with: hyprctl clients
+-- o.transparent_window("my-app")
+-- o.transparent_window("my-app", "0.9 0.85") -- Custom active/inactive opacity.

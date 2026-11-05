@@ -3,6 +3,7 @@ Version=1.0
 Name=Twitch Baldy
 Comment=Twitch Baldy
 Exec=omarchy-launch-webapp https://twitch.tv/zackrawrr
+StartupWMClass=chrome-twitch.tv__zackrawrr-Default
 Terminal=false
 Type=Application
 Icon=twitch-baldy

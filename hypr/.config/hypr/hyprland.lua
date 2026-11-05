@@ -27,6 +27,19 @@ require("default.hypr.toggles")
 
 -- Add any other personal Hyprland configuration below.
 -- o.window("qemu", { workspace = "5" })
-o.window("^brave-youtube\\.com__-Default$", { workspace = "6 silent" })
-o.window("^discord$", { workspace = "6 silent" })
-o.window("^org\\.omarchy\\.btop$", { workspace = "6 silent" })
+local dashboard = require("hypr.boot-dashboard")
+local function place_dashboard()
+  local workspace, monitor = dashboard.workspace(hl, o)
+  for index, class in ipairs({ "^brave-youtube\\.com__-Default$", "^discord$", "^org\\.omarchy\\.btop$" }) do
+    o.window(class, {
+      name = "boot-dashboard-" .. index,
+      enabled = workspace ~= nil,
+      monitor = monitor and (monitor.name .. " silent") or nil,
+      workspace = workspace and (workspace .. " silent") or "unset",
+    })
+  end
+end
+place_dashboard()
+hl.on("hyprland.start", place_dashboard)
+hl.on("monitor.added", place_dashboard)
+o.window("^(steam_app_[0-9]+|cs2)$", { monitor = "DP-2" })

@@ -96,3 +96,9 @@ hl.define_submap("voxtype_suppress", function()
   -- Upstream warns that binding Escape here drops wtype's first character.
   o.bind("F12", "Exit Voxtype output protection", hl.dsp.submap("reset"))
 end)
+
+-- Dictation keys from before Alt + Space and Right Alt became the defaults.
+-- Remove these lines to give the keys back to applications.
+if o.dictation_installed and o.dictation_installed() then
+  o.bind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
+end

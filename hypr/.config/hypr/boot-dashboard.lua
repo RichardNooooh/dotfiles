@@ -1,8 +1,15 @@
--- Build workspace 6 once per Linux boot.  The marker is written before any
+-- Build LG workspace 1 once per Linux boot.  The marker is written before any
 -- dashboard work, so a failed attempt or config reload never retries it.
 local M = {}
 
-local WORKSPACE, SECONDARY_OUTPUT, DEADLINE_MS = "6", "HDMI-A-1", 60000
+local WORKSPACE_SLOT, SECONDARY_OUTPUT, DEADLINE_MS = 1, "HDMI-A-1", 60000
+
+-- Share the monitor-local target with the app placement rules in hyprland.lua.
+function M.workspace(hl, o)
+  local monitor = hl.get_monitor(SECONDARY_OUTPUT)
+  if not monitor then return nil end
+  return tostring(o.workspaces.workspace_id(monitor, WORKSPACE_SLOT)), monitor
+end
 
 local function consume_boot(home)
   local source = io.open("/proc/sys/kernel/random/boot_id", "r")
@@ -49,10 +56,11 @@ end
 
 function M.new(api)
   local hl, o = api.hl, api.o
+  local workspace
   local state = { ids = {}, seen = {}, launched = {}, subscriptions = {}, deferred = {}, busy = false, done = false }
 
   local function windows()
-    return hl.get_workspace_windows(WORKSPACE) or {}
+    return hl.get_workspace_windows(workspace) or {}
   end
 
   local function by_address(id)
@@ -92,10 +100,10 @@ function M.new(api)
   local function save_context(window, monitor)
     local lg = hl.get_monitor(SECONDARY_OUTPUT)
     local lg_workspace = lg and lg.active_workspace and lg.active_workspace.name
-    -- Our workspace-6 focus changes what the LG displays.  Do not mistake
+    -- Our dashboard focus changes what the LG displays.  Do not mistake
     -- that internal side effect for a user request and lose the saved LG
     -- workspace while capturing a later genuine Dell-side focus change.
-    if state.restore and lg_workspace == WORKSPACE and state.restore.lg_workspace and state.restore.lg_workspace ~= WORKSPACE then
+    if state.restore and lg_workspace == workspace and state.restore.lg_workspace and state.restore.lg_workspace ~= workspace then
       lg_workspace = state.restore.lg_workspace
     end
     state.restore = {
@@ -125,26 +133,26 @@ function M.new(api)
     end
 
     local monitor = hl.get_active_monitor()
-    local workspace = monitor and monitor.active_workspace and monitor.active_workspace.name
+    local active_workspace = monitor and monitor.active_workspace and monitor.active_workspace.name
     -- An empty non-dashboard workspace is genuine user context.  Once our
-    -- own workspace-6 focus has begun, a nil active window there is not.
-    if not state.restore or workspace ~= WORKSPACE then
+    -- own dashboard focus has begun, a nil active window there is not.
+    if not state.restore or active_workspace ~= workspace then
       save_context(nil, monitor)
     end
   end
 
   local function focus(window)
     capture_context()
-    hl.dispatch(hl.dsp.focus({ workspace = WORKSPACE }))
+    hl.dispatch(hl.dsp.focus({ workspace = workspace }))
     hl.dispatch(hl.dsp.focus({ window = "address:" .. window.address }))
   end
 
   local function restore_context()
     local restore = state.restore
     if not restore then return end
-    -- Workspace 6 can replace the LG's displayed workspace even though the
+    -- The dashboard can replace the LG's displayed workspace even though the
     -- user was focused elsewhere, so restore it before returning user focus.
-    if restore.lg_workspace and restore.lg_workspace ~= WORKSPACE then
+    if restore.lg_workspace and restore.lg_workspace ~= workspace then
       hl.dispatch(hl.dsp.focus({ monitor = SECONDARY_OUTPUT }))
       hl.dispatch(hl.dsp.focus({ workspace = restore.lg_workspace }))
     end
@@ -190,7 +198,7 @@ function M.new(api)
   local function unrelated_message(window)
     local class = window.class or "<none>"
     local title = window.initial_title or window.title or "<none>"
-    return "Boot dashboard left workspace 6 unchanged because another window is present " ..
+    return "Boot dashboard left LG workspace 1 unchanged because another window is present " ..
       "(class=" .. tostring(class) .. ", title=" .. tostring(title) .. ")."
   end
 
@@ -275,12 +283,13 @@ function M.new(api)
       end
     end, debug.traceback)
     state.busy = false
-    if not ok then finish("Boot dashboard failed; workspace 6 may be partially arranged.") end
+    if not ok then finish("Boot dashboard failed; LG workspace 1 may be partially arranged.") end
   end
 
   function state:start()
     if not consume_boot(os.getenv("HOME") or "") then return end
-    if not hl.get_monitor(SECONDARY_OUTPUT) then
+    workspace = M.workspace(hl, o)
+    if not workspace then
       notify("Boot dashboard skipped: HDMI-A-1 is unavailable.")
       return
     end
@@ -293,12 +302,12 @@ function M.new(api)
         if unrelated then
           finish(unrelated_message(unrelated))
         elseif arrange_partial() then
-          finish("Boot dashboard incomplete; arranged available apps on workspace 6.")
+          finish("Boot dashboard incomplete; arranged available apps on LG workspace 1.")
         else
-          finish("Boot dashboard incomplete; workspace 6 was left unchanged.")
+          finish("Boot dashboard incomplete; LG workspace 1 was left unchanged.")
         end
       end, debug.traceback)
-      if not ok then finish("Boot dashboard failed; workspace 6 may be partially arranged.") end
+      if not ok then finish("Boot dashboard failed; LG workspace 1 may be partially arranged.") end
     end, { timeout = DEADLINE_MS, type = "oneshot" })
     for _, event in ipairs({ "window.open", "window.class", "window.title", "window.close", "window.destroy" }) do
       table.insert(state.subscriptions, hl.on(event, defer_advance))

@@ -31,3 +31,6 @@
 /hypr/.config/hypr/*.before-*
 /misc/.config/voxtype/*.bak
 /opencode/.config/opencode/opencode.json.tui-migration.bak
+
+# Dictation lock
+dictation.lock

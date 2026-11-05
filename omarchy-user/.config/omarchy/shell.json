@@ -1,39 +1,12 @@
 {
   "bar": {
-    "centerAnchor": "omarchy.clock",
     "layout": {
       "center": [
-        {
-          "id": "omarchy.keyboard-layout"
-        },
-        {
-          "id": "omarchy.indicators"
-        },
         {
           "id": "omarchy.clock",
           "format": "dddd HH:mm",
           "formatAlt": "d MMMM 'W'ww yyyy",
           "verticalFormat": "HH\n—\nmm"
-        },
-        {
-          "id": "omarchy.weather"
-        },
-        {
-          "id": "omarchy.system-update"
-        },
-        {
-          "id": "io.github.katsari.nook",
-          "items": [
-            {
-              "id": "io.github.elevate08.qs-bitwarden-cli"
-            },
-            {
-              "id": "glafeara.wireguard"
-            }
-          ]
-        },
-        {
-          "id": "apsingh.super-productivity"
         }
       ],
       "left": [
@@ -49,7 +22,10 @@
           "id": "omarchy.tray"
         },
         {
-          "id": "rnoh.agents"
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.agents"
         },
         {
           "id": "omarchy.bluetooth"
@@ -69,7 +45,55 @@
         {
           "id": "omarchy.power"
         }
-      ]
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.elsewhen",
+          "cities": [
+            {
+              "name": "Chicago",
+              "zone": "America/Chicago"
+            },
+            {
+              "name": "Sao Paulo",
+              "zone": "America/Sao_Paulo"
+            },
+            {
+              "name": "London",
+              "zone": "Europe/London"
+            },
+            {
+              "name": "Dubai",
+              "zone": "Asia/Dubai"
+            },
+            {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo"
+            }
+          ]
+        },
+        {
+          "id": "omarchy.microphone"
+        },
+        {
+          "id": "omarchy.indicators"
+        },
+        {
+          "id": "glafeara.wireguard"
+        }
+      ],
+      "centerEnd": [
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "apsingh.super-productivity"
+        },
+        {
+          "id": "omarchy.system-update"
+        }
+      ],
+      "tray": []
     },
     "position": "top",
     "transparent": false
@@ -81,9 +105,6 @@
   "plugins": [
     {
       "id": "io.github.elevate08.qs-bitwarden-cli"
-    },
-    {
-      "id": "glafeara.wireguard"
     }
   ],
   "version": 1,

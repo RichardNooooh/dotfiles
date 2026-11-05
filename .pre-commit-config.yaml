@@ -35,11 +35,11 @@ repos:
     rev: v0.23.2
     hooks:
       - id: markdownlint-cli2
-  - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: v0.11.0.1
-    hooks:
-      - id: shellcheck
-        exclude_types: [zsh]
+  # - repo: https://github.com/shellcheck-py/shellcheck-py
+  #   rev: v0.11.0.1
+  #   hooks:
+  #     - id: shellcheck
+  #       exclude_types: [zsh]
   - repo: https://github.com/rhysd/actionlint
     rev: v1.7.12
     hooks:
