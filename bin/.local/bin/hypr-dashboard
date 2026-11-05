@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+
+if [[ -z ${HYPRLAND_INSTANCE_SIGNATURE:-} ]]; then
+  printf 'hypr-dashboard: Hyprland session unavailable.\n' >&2
+  exit 1
+fi
+if [[ ${XDG_RUNTIME_DIR:-} != /* || ! -d $XDG_RUNTIME_DIR || ! -w $XDG_RUNTIME_DIR ]]; then
+  printf 'hypr-dashboard: XDG_RUNTIME_DIR is unavailable or not writable.\n' >&2
+  exit 1
+fi
+
+# The kernel UUID is restricted to ASCII hex and hyphens, so it is safe both
+# as a Lua string literal and as a single-use status filename component.
+if ! IFS= read -r id </proc/sys/kernel/random/uuid || [[ ! $id =~ ^[a-f0-9-]{36}$ ]]; then
+  printf 'hypr-dashboard: could not generate a request ID.\n' >&2
+  exit 1
+fi
+id="manual-$id"
+status="$XDG_RUNTIME_DIR/hypr-dashboard-$id.status"
+if [[ -e $status || -L $status ]]; then
+  printf 'hypr-dashboard: request status already exists: %s\n' "$status" >&2
+  exit 1
+fi
+
+if ! response=$(timeout 5s hyprctl eval "require(\"hypr.boot-dashboard\").run(\"$id\")") || [[ $response != ok ]]; then
+  printf 'hypr-dashboard: compositor invocation failed or timed out; request may have started. Status: %s\n' "$status" >&2
+  exit 1
+fi
+
+previous=
+for ((attempt = 0; attempt <= 65; attempt++)); do
+  if [[ ! -f $status ]] || ! IFS= read -r line < "$status"; then
+    printf 'hypr-dashboard: request status missing or unreadable: %s\n' "$status" >&2
+    exit 1
+  fi
+  if [[ $line != *$'\t'* ]]; then
+    printf 'hypr-dashboard: invalid request status: %s\n' "$status" >&2
+    exit 1
+  fi
+  state=${line%%$'\t'*}
+  message=${line#*$'\t'}
+  case $state in
+    pending|running)
+      if [[ $line != "$previous" ]]; then
+        printf '%s: %s\n' "$state" "$message"
+        previous=$line
+      fi
+      ;;
+    success)
+      printf '%s: %s\n' "$state" "$message"
+      exit 0
+      ;;
+    refusal|failure|timeout)
+      printf '%s: %s\nStatus: %s\n' "$state" "$message" "$status" >&2
+      exit 1
+      ;;
+    *)
+      printf 'hypr-dashboard: unknown request status %s: %s\n' "$state" "$status" >&2
+      exit 1
+      ;;
+  esac
+  if (( attempt < 65 )); then sleep 1; fi
+done
+printf 'hypr-dashboard: request stalled or compositor unavailable. Status: %s\n' "$status" >&2
+exit 1

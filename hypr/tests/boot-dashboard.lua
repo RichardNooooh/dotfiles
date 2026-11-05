@@ -1,307 +1,277 @@
--- Mocked checks only: no compositor, apps, or config reloads are used.
-local dashboard = assert(loadfile("hypr/.config/hypr/boot-dashboard.lua"))()
-local original_time = os.time
-local serial = 0
-
-local function fake(windows, options)
-  options, serial = options or {}, serial + 1
-  local log, timers, handlers = {}, {}, {}
-  local active = options.active
-  local timer = function(callback, opts)
-    local item = { callback = callback, opts = opts, enabled = true }
-    function item:set_enabled(value) self.enabled = value end
-    table.insert(timers, item)
-    return item
-  end
-  local function dispatcher(kind, value)
-    return kind .. ":" .. value
-  end
-  local hl = {
-    get_monitor = function(name)
-      if options.no_monitor then return nil end
-      if name == "HDMI-A-1" then return { name = name, active_workspace = { name = options.lg_workspace or "7" } } end
-      return { name = name or "DP-1", active_workspace = { name = "1" } }
-    end,
+-- Isolated mocks: never interact with a running compositor or boot marker.
+local dashboard = assert(loadfile('hypr/.config/hypr/boot-dashboard.lua'))()
+local tmp = assert(io.popen('mktemp -d /tmp/opencode/dashboard-tests-XXXXXXXX'))
+local runtime = assert(tmp:read('*l'))
+assert(tmp:close())
+local getenv = os.getenv
+local open = io.open
+io.open = function(path, ...)
+  assert(not path:find('boot%-dashboard%-boot%-id') and path ~= '/proc/sys/kernel/random/boot_id', 'manual run touched boot guard')
+  return open(path, ...)
+end
+os.getenv = function(key) if key == 'XDG_RUNTIME_DIR' then return runtime end return getenv(key) end
+local windows, global, log, timers, handlers, options
+local function reset()
+  windows, global, log, timers, handlers, options = {}, {}, {}, {}, {}, {}
+  hl = {
+    get_monitor = function(name) if options.missing then return nil end return {name=name, active_workspace={name=options.lg_workspace or '7'}} end,
     get_workspace_windows = function() return windows end,
-    get_window = function(selector)
-      local wanted = selector:match("^address:(.+)$")
-      for _, window in ipairs(windows) do if window.address == wanted then return window end end
-      for _, window in ipairs(options.global_windows or {}) do if window.address == wanted then return window end end
-    end,
-    get_config = function()
-      if options.throw_config then error("mocked config failure") end
-      return options.gaps or { top = 4, bottom = 4 }
-    end,
-    get_active_window = function() return active end,
+    get_windows = function() return global end,
+    get_active_window = function() return options.active end,
+    get_active_monitor = function() return options.monitor or {name='DP-1',active_workspace={name='1'}} end,
     get_last_window = function() return options.last end,
-    get_active_monitor = function() return { name = "DP-1", active_workspace = { name = "1" } } end,
-    exec_cmd = function(command) table.insert(log, { "exec", command }) end,
-    dispatch = function(command)
-      table.insert(log, { "dispatch", command })
-      local wanted = command:match("^focus:address:(.+)$")
-      if wanted then
-        for _, window in ipairs(windows) do if window.address == wanted then active = window end end
-      end
+    get_window = function(selector)
+      for _,w in ipairs(global) do if 'address:'..w.address==selector then return w end end
     end,
-    dsp = {
-      focus = function(args) return dispatcher("focus", args.workspace or args.window or args.monitor) end,
-      layout = function(message) return dispatcher("layout", message) end,
-    },
-    timer = timer,
-    on = function(event, callback)
-      local subscription = { event = event, callback = callback, enabled = true }
-      function subscription:remove() self.enabled = false end
-      table.insert(handlers, subscription)
-      return subscription
-    end,
-  }
-  local o = {
-    launch = function(command) return "uwsm-app -- " .. command end,
-    launch_webapp = function(url) return "omarchy-launch-webapp " .. url end,
-    notify = function(message) return "notify " .. message end,
-  }
-  local home = "/tmp/opencode/boot-dashboard-review-" .. serial
-  os.execute("mkdir -p " .. home .. "/.local/state/hypr")
-  os.remove(home .. "/.local/state/hypr/boot-dashboard-boot-id")
-  local old_getenv = os.getenv
-  os.getenv = function(name) return name == "HOME" and home or old_getenv(name) end
-  os.time = function() return 0 end
-  local state = dashboard.new({ hl = hl, o = o })
-  local function flush()
-    local progressed = true
-    while progressed do
-      progressed = false
-      for _, item in ipairs(timers) do
-        if item.enabled and item.opts.type == "oneshot" and item.opts.timeout == 1 then
-          item.enabled = false; item.callback(); progressed = true
+    get_config = function() if options.fail then error('config') end return {top=4,bottom=4} end,
+    exec_cmd = function(cmd) table.insert(log,cmd) end,
+    dispatch = function(cmd)
+      if type(cmd)=='table' and cmd.kind=='float' then
+        table.insert(log, 'float:'..cmd.window.address..':'..cmd.action)
+        if options.float_error then error('mocked tiling failure') end
+        if options.float_false then return false end
+        if not options.float_no_effect then cmd.window.floating=false end
+        if options.remove_btop then
+          for i,w in ipairs(windows) do if w==cmd.window then table.remove(windows,i); break end end
         end
+      else
+        table.insert(log,cmd)
+        if options.remove_after_layout and cmd=='layout:splitratio 0.664 exact' then table.remove(windows,3) end
       end
-    end
-  end
-  local function emit(event)
-    for _, handler in ipairs(handlers) do if handler.enabled and handler.event == event then handler.callback() end end
-    flush()
-  end
-  return state, log, timers, handlers, emit, flush, function() os.getenv, os.time = old_getenv, original_time end,
-    function() return dashboard.new({ hl = hl, o = o }) end
-end
-
-local function has(log, value)
-  for _, entry in ipairs(log) do if entry[2] == value then return true end end
-  return false
-end
-local function count(log, value)
-  local n = 0
-  for _, entry in ipairs(log) do if entry[2] == value then n = n + 1 end end
-  return n
-end
-local function layouts(log)
-  local out = {}
-  for _, entry in ipairs(log) do if entry[2]:sub(1, 7) == "layout:" then table.insert(out, entry[2]:sub(8)) end end
-  return out
-end
-local function valid_split(message)
-  local value, exact = message:match("^splitratio ([^ ]+) ([^ ]+)$")
-  return value and tonumber(value) and exact == "exact"
-end
-local function reset_direction_is_unsupported(message)
-  local token = message:match("^preselect%s+(%S+)$")
-  return token and not token:sub(1, 1):match("[lrutdb]")
-end
-
--- Persistent boot guard and missing-monitor skip consume the attempt.
-do
-  local state, log, timers, _, _, flush, done, another = fake({})
-  state:start(); flush()
-  local before = #timers
-  another():start()
-  assert(count(log, "uwsm-app -- omarchy-launch-webapp https://youtube.com") == 1)
-  assert(#timers == before) -- a separate module instance sees the same marker
-  done()
-  local missing, missing_log, _, _, _, _, missing_done = fake({}, { no_monitor = true })
-  missing:start()
-  assert(has(missing_log, "notify Boot dashboard skipped: HDMI-A-1 is unavailable."))
-  missing_done()
-end
-
--- This is event-driven: startup makes one deferred pass; window events move it
--- through YouTube -> real Discord -> btop.  The updater is not readiness.
-do
-  local windows = {}
-  local user = {
-    mapped = true, class = "user", address = "user",
-    monitor = { name = "DP-1", active_workspace = { name = "1" } }, workspace = { name = "1" },
+    end,
+    dsp = {focus=function(v) return 'focus:' .. (v.window or v.workspace or v.monitor) end,
+      layout=function(v) return 'layout:' .. v end,
+      window={float=function(v) return {kind='float', action=v.action, window=v.window} end}},
+    timer = function(cb, opt)
+      local t = {callback=cb, opts=opt, enabled=true}
+      function t:set_enabled(v) self.enabled=v end
+      table.insert(timers,t); return t
+    end,
+    on = function(event, cb)
+      local h={event=event, callback=cb, enabled=true}
+      function h:remove() self.enabled=false end
+      table.insert(handlers,h); return h
+    end,
   }
-  local state, log, timers, handlers, emit, flush, done = fake(windows, {
-    active = user, global_windows = { user }, lg_workspace = "7",
-  })
-  state:start(); flush()
-  assert(has(log, "uwsm-app -- omarchy-launch-webapp https://youtube.com"))
-  assert(#handlers == 5 and #timers >= 2)
-  table.insert(windows, { mapped = true, class = "brave-youtube.com__-Default", address = "y", size = { y = 496 } })
-  emit("window.open")
-  assert(has(log, "uwsm-app -- discord"))
-  table.insert(windows, { mapped = true, class = "discord", initial_title = "Discord Updater", address = "u" })
-  emit("window.title")
-  assert(not has(log, "uwsm-app -- omarchy launch tui btop"))
-  table.remove(windows, 2)
-  table.insert(windows, { mapped = true, class = "discord", initial_title = "Discord", address = "d" })
-  emit("window.title")
-  assert(has(log, "focus:address:d") and has(log, "uwsm-app -- omarchy launch tui btop"))
-  table.insert(windows, { mapped = true, class = "org.omarchy.btop", address = "b" })
-  emit("window.open")
-  for _, message in ipairs(layouts(log)) do
-    if message:sub(1, 10) == "splitratio" then assert(valid_split(message)) end
+  o = {workspaces={workspace_id=function(_, slot) assert(slot==1); return 6 end}, launch=function(x) return 'launch:'..x end,
+    launch_webapp=function(x) return 'web:'..x end, notify=function(x) return 'notify:'..x end}
+end
+local function flush()
+  local i=1
+  while i<=#timers do local t=timers[i]; i=i+1
+    if t.enabled and t.opts.timeout==1 then t.enabled=false; t.callback() end
   end
-  assert(has(log, "layout:splitratio 1.0059880239521 exact") or has(log, "layout:splitratio 1.0059880239520957 exact"))
-  assert(has(log, "layout:splitratio 0.664 exact"))
-  assert(has(log, "layout:preselect none"))
-  for _, message in ipairs(layouts(log)) do
-    if message:sub(1, 9) == "preselect" and message ~= "preselect d" then
-      assert(reset_direction_is_unsupported(message))
-    end
+end
+local function emit()
+  for _,h in ipairs(handlers) do if h.enabled then h.callback() end end
+  flush()
+end
+local function status(id)
+  local f=assert(io.open(runtime..'/hypr-dashboard-'..id..'.status')); local s=f:read('*l'); f:close(); return s
+end
+local function check(id, prefix) assert(status(id):match('^'..prefix..'\t'), status(id)) end
+local function has(s) for _,x in ipairs(log) do if x==s then return true end end end
+local function clean() for _,t in ipairs(timers) do assert(not t.enabled) end for _,h in ipairs(handlers) do assert(not h.enabled) end end
+local function window(class,id,title) return {mapped=true,class=class,address=id,initial_title=title,size={y=496},floating=false} end
+local function add(w) table.insert(windows,w); emit() end
+local function timeout() for _,t in ipairs(timers) do if t.enabled and t.opts.timeout==60000 then t.callback() end end end
+
+reset(); options.missing=true; assert(not dashboard.run('missing')); check('missing','refusal'); assert(#log==0)
+reset(); windows[1]=window('other','x'); assert(not dashboard.run('occupied')); check('occupied','refusal'); assert(#log==0)
+assert(status('occupied'):find('class=other, workspace=6', 1, true))
+reset(); global[1]=window('discord','x','Updater'); global[1].workspace={name='9'}
+assert(not dashboard.run('elsewhere')); check('elsewhere','refusal'); assert(#log==0)
+assert(status('elsewhere'):find('class=discord, workspace=9', 1, true))
+reset(); assert(dashboard.run('first')); check('first','running'); assert(not dashboard.run('overlap')); check('overlap','refusal'); check('first','running')
+assert(not dashboard.run('first')); check('first','running')
+flush(); add(window('brave-youtube.com__-Default','y')); assert(has('launch:discord'))
+assert(status('first'):find('youtube=observed discord=missing btop=missing', 1, true))
+add(window('discord','d','Discord')); assert(has('launch:omarchy launch tui btop'))
+add(window('org.omarchy.btop','b')); check('first','success'); clean()
+assert(status('first'):find('youtube=observed discord=observed btop=observed', 1, true))
+assert(has('layout:splitratio 0.664 exact')); assert(has('focus:HDMI-A-1')); assert(has('focus:7'))
+-- Fresh state, and manual runs do not read or write the boot marker.
+windows={}; global={}; assert(dashboard.run('again')); add(window('brave-youtube.com__-Default','y'))
+timeout(); check('again','timeout'); clean()
+assert(status('again'):find('youtube=observed discord=missing btop=missing', 1, true))
+reset(); assert(dashboard.run('failure')); flush(); add(window('brave-youtube.com__-Default','y')); add(window('discord','d','Discord')); options.fail=true; add(window('org.omarchy.btop','b')); check('failure','failure'); clean()
+reset(); assert(dashboard.run('late')); flush(); add(window('other','x')); check('late','failure'); clean()
+reset(); assert(not dashboard.run('../bad')); assert(#log==0)
+-- A failing status update cannot escape a compositor callback or prevent cleanup.
+reset(); assert(dashboard.run('broken-status')); flush()
+local rename = os.rename
+os.rename = function() error('mocked runtime I/O failure') end
+timeout(); os.rename = rename; clean()
+-- Bad runtime I/O must not escape the invocation or launch anything.
+reset()
+os.getenv=function(key) if key=='XDG_RUNTIME_DIR' then return '/nonexistent/dashboard' end return getenv(key) end
+assert(not dashboard.run('io')); assert(#log==0)
+os.getenv=getenv
+io.open=open
+-- Simulate the startup marker entirely in memory, including a second start.
+reset()
+local marker, executes = nil, 0
+local execute, time = os.execute, os.time
+os.execute = function() executes=executes+1; return true end
+os.time = function() return 12345 end
+os.getenv = function(key) if key=='HOME' then return '/mock-home' elseif key=='XDG_RUNTIME_DIR' then return runtime end return getenv(key) end
+io.open = function(path, mode)
+  if path == '/proc/sys/kernel/random/boot_id' then return {read=function() return 'boot-id' end, close=function() return true end} end
+  if path == '/mock-home/.local/state/hypr/boot-dashboard-boot-id' then
+    if mode=='r' then if not marker then return nil end return {read=function() return marker end, close=function() return true end} end
+    return {write=function(_, value) marker=value end, close=function() return true end}
   end
-  assert(has(log, "focus:address:user"))
-  assert(has(log, "focus:HDMI-A-1") and has(log, "focus:7"))
-  for _, handler in ipairs(handlers) do assert(not handler.enabled) end
-  done()
+  return open(path, mode)
+end
+dashboard.install(); local start=handlers[1].callback
+start(); assert(marker=='boot-id'); assert(executes==1)
+check('startup-12345-1','running')
+add(window('brave-youtube.com__-Default','y'))
+assert(status('startup-12345-1'):find('youtube=observed discord=missing btop=missing', 1, true))
+timeout(); check('startup-12345-1','timeout')
+assert(status('startup-12345-1'):find('youtube=observed discord=missing btop=missing', 1, true))
+local count=#log; start(); assert(#log==count and executes==1)
+io.open=open; os.execute=execute; os.time=time; os.getenv=getenv
+print('dashboard isolated checks: ok')
+
+-- Tiling targets only the btop captured by this run, and success requires all
+-- three captured windows to remain present and tiled after layout.
+os.getenv = function(key) if key == 'XDG_RUNTIME_DIR' then return runtime end return getenv(key) end
+local function dashboard_windows(id, settings)
+  reset(); for k,v in pairs(settings or {}) do options[k]=v end
+  assert(dashboard.run(id)); flush()
+  local youtube=window('brave-youtube.com__-Default','y'); youtube.floating=options.youtube_floating or false; add(youtube)
+  local discord=window('discord','d','Discord'); discord.floating=options.discord_floating or false; add(discord)
+  local other=window('org.omarchy.btop','other'); other.floating=true; global[1]=other
+  local unrelated=window('other','unrelated'); unrelated.floating=true; global[2]=unrelated
+  local btop=window('org.omarchy.btop','b'); btop.floating=not options.already_tiled; add(btop)
+  assert(has('launch:omarchy launch tui btop'))
+  assert(not has('float:other:off') and not has('float:unrelated:off'))
+  assert(other.floating and unrelated.floating)
+  return btop
+end
+local btop=dashboard_windows('floating-btop')
+check('floating-btop','success'); assert(has('float:b:off') and not btop.floating)
+assert(has('layout:splitratio 0.664 exact')); clean()
+dashboard_windows('tiled-btop', {already_tiled=true})
+check('tiled-btop','success'); assert(not has('float:b:off')); clean()
+for _, case in ipairs({
+  {'tiling-error', {float_error=true}, 'could not tile'},
+  {'tiling-false', {float_false=true}, 'could not tile'},
+  {'tiling-no-effect', {float_no_effect=true}, 'btop window is floating'},
+  {'btop-absent', {remove_btop=true}, 'btop window is absent'},
+  {'youtube-floating', {youtube_floating=true}, 'YouTube window is floating'},
+  {'discord-floating', {discord_floating=true}, 'Discord window is floating'},
+  {'absent-after-layout', {remove_after_layout=true}, 'btop window is absent'},
+}) do
+  dashboard_windows(case[1], case[2]); check(case[1],'failure')
+  assert(status(case[1]):find(case[3], 1, true), status(case[1])); clean()
+end
+os.getenv=getenv
+print('dashboard tiling checks: ok')
+
+-- Lifecycle safeguards adapted to empty-target preflight: windows appear only
+-- after the run starts, and dashboard windows explicitly report tiled state.
+os.getenv = function(key) if key == 'XDG_RUNTIME_DIR' then return runtime end return getenv(key) end
+local function count(value)
+  local n=0; for _,entry in ipairs(log) do if entry==value then n=n+1 end end; return n
+end
+local function user_window()
+  local user=window('user','user')
+  user.monitor={name='DP-1',active_workspace={name='1'}}; user.workspace={name='1'}
+  return user
 end
 
--- An unrelated occupant aborts before the first preselect or ratio mutation.
-do
-  local windows = {
-    { mapped = true, class = "brave-youtube.com__-Default", address = "y" },
-    { mapped = true, class = "unrelated", initial_title = "Unexpected Window", address = "x" },
-  }
-  local state, log, _, _, _, flush, done = fake(windows)
-  state:start(); flush()
-  assert(has(log, "notify Boot dashboard left workspace 6 unchanged because another window is present (class=unrelated, title=Unexpected Window)."))
-  assert(not has(log, "layout:preselect d"))
-  assert(not has(log, "layout:splitratio 1 exact"))
-  done()
+-- Dashboard focus may put LG on the target workspace. An updater must not
+-- replace the genuine user context or overwrite the previously displayed LG workspace.
+reset(); local user=user_window(); global[1]=user; options.active=user; options.lg_workspace='7'
+assert(dashboard.run('restore-updater')); flush()
+add(window('brave-youtube.com__-Default','y')); assert(has('launch:discord'))
+options.lg_workspace='6'; options.active=window('discord','u','Discord Updater')
+add(options.active); assert(not has('launch:omarchy launch tui btop'))
+table.remove(windows,2); add(window('discord','d','Discord'))
+assert(has('launch:omarchy launch tui btop'))
+add(window('org.omarchy.btop','b')); check('restore-updater','success'); clean()
+assert(has('focus:address:user') and not has('focus:address:u'))
+assert(has('focus:HDMI-A-1') and has('focus:7'))
+assert(has('layout:splitratio 0.664 exact') and has('layout:preselect none'))
+assert(has('layout:splitratio 1.0059880239521 exact') or has('layout:splitratio 1.0059880239520957 exact'))
+for _,entry in ipairs(log) do
+  local direction=entry:match('^layout:preselect%s+(%S+)$')
+  if direction and direction~='d' then assert(not direction:sub(1,1):match('[lrutdb]')) end
 end
 
--- Discord can briefly map a Discord-owned startup window before the real main
--- window has initial_title == "Discord".  It is not readiness, but it must not
--- be treated as an unrelated app and abort the sequential launch.
-do
-  local windows = {}
-  local state, log, _, _, emit, flush, done = fake(windows)
-  state:start(); flush()
-  table.insert(windows, { mapped = true, class = "brave-youtube.com__-Default", address = "y" })
-  emit("window.open")
-  assert(has(log, "uwsm-app -- discord"))
-  table.insert(windows, { mapped = true, class = "discord", initial_title = "Discord Starting", address = "s" })
-  emit("window.title")
-  assert(not has(log, "uwsm-app -- omarchy launch tui btop"))
-  table.remove(windows, 2)
-  table.insert(windows, { mapped = true, class = "discord", initial_title = "Discord", address = "d" })
-  emit("window.title")
-  assert(has(log, "uwsm-app -- omarchy launch tui btop"))
-  done()
-end
+-- If the first active window is dashboard-owned, the last genuine user
+-- window is the fallback rather than the updater itself.
+reset(); user=user_window(); global[1]=user; options.last=user
+options.active=window('discord','u','Discord Updater'); options.lg_workspace='8'
+assert(dashboard.run('updater-fallback')); flush()
+add(window('brave-youtube.com__-Default','y')); timeout()
+check('updater-fallback','timeout'); clean()
+assert(has('focus:address:user') and not has('focus:address:u'))
+assert(has('focus:HDMI-A-1') and has('focus:8'))
 
--- The deadline sees the current workspace even if a window event was missed.
--- An unrelated late occupant keeps its useful class/title diagnostic.
-do
-  local windows = {}
-  local state, log, timers, _, _, flush, done = fake(windows)
-  state:start(); flush()
-  table.insert(windows, { mapped = true, class = "brave-youtube.com__-Default", address = "y" })
-  table.insert(windows, { mapped = true, class = "unrelated", initial_title = "Late Window", address = "x" })
-  for _, item in ipairs(timers) do if item.opts.timeout == 60000 then item.callback() end end
-  assert(has(log, "notify Boot dashboard left workspace 6 unchanged because another window is present (class=unrelated, title=Late Window)."))
-  done()
-end
+-- A real empty workspace is still a restorable user context.
+reset(); assert(dashboard.run('empty-focus')); flush()
+add(window('brave-youtube.com__-Default','y')); timeout()
+check('empty-focus','timeout'); clean()
+assert(has('focus:DP-1') and has('focus:1'))
+assert(has('focus:HDMI-A-1') and has('focus:7'))
 
--- A persistent non-updater Discord startup window remains a transient at the
--- deadline: leave workspace 6 unchanged rather than laying out through it.
-do
-  local windows = {}
-  local state, log, timers, _, _, flush, done = fake(windows)
-  state:start(); flush()
-  table.insert(windows, { mapped = true, class = "brave-youtube.com__-Default", address = "y" })
-  table.insert(windows, { mapped = true, class = "discord", initial_title = "Discord Starting", address = "s" })
-  for _, item in ipairs(timers) do if item.opts.timeout == 60000 then item.callback() end end
-  assert(has(log, "notify Boot dashboard incomplete; workspace 6 was left unchanged."))
-  assert(not has(log, "layout:preselect d"))
-  assert(not has(log, "layout:splitratio 1 exact"))
-  done()
-end
+-- A Discord splash is not main-window readiness and does not abort launch.
+reset(); assert(dashboard.run('discord-splash')); flush()
+add(window('brave-youtube.com__-Default','y'))
+add(window('discord','s','Discord Starting'))
+check('discord-splash','running'); assert(not has('launch:omarchy launch tui btop'))
+table.remove(windows,2); add(window('discord','d','Discord'))
+assert(has('launch:omarchy launch tui btop'))
+add(window('org.omarchy.btop','b')); check('discord-splash','success'); clean()
 
--- No active window falls back to monitor/workspace restoration.  An updater is
--- excluded from capture and therefore cannot replace that genuine context.
-do
-  local updater = { mapped = true, class = "discord", initial_title = "Discord Updater", address = "u" }
-  local user = {
-    mapped = true, class = "user", address = "user",
-    monitor = { name = "DP-1", active_workspace = { name = "1" } }, workspace = { name = "1" },
-  }
-  local youtube = { mapped = true, class = "brave-youtube.com__-Default", address = "y" }
-  local windows = { updater, youtube }
-  local state, log, timers, _, _, flush, done = fake(windows, {
-    active = updater, last = user, global_windows = { user }, lg_workspace = "8",
-  })
-  state:start(); flush()
-  -- The YouTube focus captures a no-window user context.  The active updater
-  -- is ignored, and deadline restoration returns the LG to workspace 8.
-  for _, item in ipairs(timers) do if item.opts.timeout == 60000 then item.callback() end end
-  for _, entry in ipairs(log) do assert(entry[2] ~= "focus:address:u") end
-  assert(has(log, "focus:address:user"))
-  assert(has(log, "focus:HDMI-A-1") and has(log, "focus:8"))
-  assert(has(log, "notify Boot dashboard incomplete; workspace 6 was left unchanged."))
-  done()
-end
+-- An observed target that closes is not substituted by another window of the
+-- same class or relaunched. The replacement is an unrelated late occupant.
+reset(); assert(dashboard.run('closed-target')); flush()
+add(window('brave-youtube.com__-Default','y')); assert(count('launch:discord')==1)
+table.remove(windows,1); emit(); check('closed-target','running')
+add(window('brave-youtube.com__-Default','replacement'))
+check('closed-target','failure'); clean()
+assert(count('launch:discord')==1 and count('launch:web:https://youtube.com')==1)
+assert(not has('focus:address:replacement'))
 
--- An initially empty genuine workspace has no window address, so restoration
--- falls back to that workspace rather than retaining dashboard workspace 6.
-do
-  local youtube = { mapped = true, class = "brave-youtube.com__-Default", address = "y" }
-  local state, log, timers, _, _, flush, done = fake({ youtube }, { lg_workspace = "7" })
-  state:start(); flush()
-  for _, item in ipairs(timers) do if item.opts.timeout == 60000 then item.callback() end end
-  assert(has(log, "focus:DP-1") and has(log, "focus:1"))
-  assert(has(log, "focus:HDMI-A-1") and has(log, "focus:7"))
-  done()
-end
+reset(); assert(dashboard.run('closed-timeout')); flush()
+add(window('brave-youtube.com__-Default','y'))
+table.remove(windows,1); emit(); timeout()
+check('closed-timeout','timeout'); clean()
+assert(count('launch:discord')==1 and count('launch:web:https://youtube.com')==1)
+assert(has('layout:preselect none'))
 
--- Once a discovered target closes it is not replaced/relaunched; deadline
--- cleanup disables timers and emits a single incomplete notification.
-do
-  local youtube = { mapped = true, class = "brave-youtube.com__-Default", address = "y" }
-  local windows = { youtube }
-  local state, log, timers, _, emit, flush, done = fake(windows)
-  state:start(); flush(); emit("window.open")
-  windows[1] = nil; emit("window.close")
-  for _, item in ipairs(timers) do if item.opts.timeout == 60000 then item.callback() end end
-  assert(count(log, "uwsm-app -- discord") == 1)
-  assert(has(log, "layout:preselect none"))
-  assert(has(log, "notify Boot dashboard incomplete; arranged available apps on workspace 6."))
-  done()
-end
+-- Deadline inspection must notice a late unrelated occupant even without an
+-- event and must not mutate layout through it.
+reset(); assert(dashboard.run('deadline-occupant')); flush()
+table.insert(windows,window('brave-youtube.com__-Default','y'))
+table.insert(windows,window('unrelated','x','Late Window'))
+timeout(); check('deadline-occupant','timeout'); clean()
+assert(not has('layout:preselect d') and not has('layout:splitratio 1 exact'))
+assert(status('deadline-occupant'):find('youtube=observed discord=missing btop=missing',1,true))
 
--- A failure while the deadline tries to arrange must still cancel every
--- callback and restore the genuine user window, rather than leaving a live
--- attempt behind.
-do
-  local user = {
-    mapped = true, class = "user", address = "user",
-    monitor = { name = "DP-1", active_workspace = { name = "1" } }, workspace = { name = "1" },
-  }
-  local windows = { { mapped = true, class = "brave-youtube.com__-Default", address = "y", size = { y = 496 } } }
-  local options = { active = user, global_windows = { user }, lg_workspace = "7" }
-  local state, log, timers, handlers, emit, flush, done = fake(windows, options)
-  state:start(); flush()
-  table.insert(windows, { mapped = true, class = "discord", initial_title = "Discord", address = "d" })
-  emit("window.open")
-  table.insert(windows, { mapped = true, class = "org.omarchy.btop", address = "b" })
-  options.throw_config = true
-  for _, item in ipairs(timers) do if item.opts.timeout == 60000 then item.callback() end end
-  assert(has(log, "notify Boot dashboard failed; workspace 6 may be partially arranged."))
-  assert(has(log, "focus:address:user"))
-  for _, item in ipairs(timers) do assert(not item.enabled) end
-  for _, handler in ipairs(handlers) do assert(not handler.enabled) end
-  done()
-end
+-- A persistent Discord transient prevents deadline arrangement even if all
+-- three main windows have appeared without their final event.
+reset(); assert(dashboard.run('deadline-transient')); flush()
+add(window('brave-youtube.com__-Default','y'))
+add(window('discord','d','Discord'))
+table.insert(windows,window('discord','s','Discord Starting'))
+table.insert(windows,window('org.omarchy.btop','b'))
+timeout(); check('deadline-transient','timeout'); clean()
+assert(not has('layout:splitratio 0.664 exact'))
+assert(status('deadline-transient'):find('youtube=observed discord=observed btop=observed',1,true))
 
-print("boot-dashboard mocked checks: ok")
+-- A deadline layout exception still clears callbacks and restores user focus.
+reset(); user=user_window(); global[1]=user; options.active=user
+assert(dashboard.run('deadline-error')); flush()
+add(window('brave-youtube.com__-Default','y')); add(window('discord','d','Discord'))
+table.insert(windows,window('org.omarchy.btop','b')); options.fail=true
+timeout(); check('deadline-error','failure'); clean()
+assert(status('deadline-error'):find('failed during timeout cleanup',1,true))
+assert(has('layout:preselect none') and has('focus:address:user'))
+assert(has('focus:HDMI-A-1') and has('focus:7'))
+os.getenv=getenv
+print('dashboard lifecycle checks: ok')

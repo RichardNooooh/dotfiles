@@ -1,5 +1,4 @@
--- Build LG workspace 1 once per Linux boot.  The marker is written before any
--- dashboard work, so a failed attempt or config reload never retries it.
+-- Shared dashboard runner; startup owns the once-per-boot attempt guard.
 local M = {}
 
 local WORKSPACE_SLOT, SECONDARY_OUTPUT, DEADLINE_MS = 1, "HDMI-A-1", 60000
@@ -52,6 +51,17 @@ local function is_discord_startup(window)
 end
 local function is_btop(window)
   return window.mapped and window.class == "org.omarchy.btop"
+end
+
+local active_run
+
+-- A request ID is an opaque, caller-generated filename component. Each ID is
+-- single-use; never overwrite an earlier result or an active request's status.
+local function status_path(id)
+  if type(id) ~= "string" or #id == 0 or #id > 100 or not id:match("^[%w_-]+$") then return nil end
+  local runtime = os.getenv("XDG_RUNTIME_DIR")
+  if not runtime or runtime:sub(1, 1) ~= "/" then return nil end
+  return runtime .. "/hypr-dashboard-" .. id .. ".status"
 end
 
 function M.new(api)
@@ -171,18 +181,20 @@ function M.new(api)
   end
 
   local function cancel_callbacks()
-    if state.deadline then state.deadline:set_enabled(false) end
-    for _, timer in ipairs(state.deferred) do timer:set_enabled(false) end
-    for _, subscription in ipairs(state.subscriptions) do subscription:remove() end
+    if state.deadline then pcall(function() state.deadline:set_enabled(false) end) end
+    for _, timer in ipairs(state.deferred) do pcall(function() timer:set_enabled(false) end) end
+    for _, subscription in ipairs(state.subscriptions) do pcall(function() subscription:remove() end) end
   end
 
-  local function finish(message)
+  local function finish(result, message)
     if state.done then return end
     state.done = true
     -- A dispatcher error must not leave the deadline or event handlers alive.
     pcall(clear_preselect)
     pcall(cancel_callbacks)
     pcall(restore_context)
+    if active_run == state then active_run = nil end
+    if state.report then pcall(state.report, result, message or "") end
     if message then pcall(notify, message) end
   end
 
@@ -241,12 +253,20 @@ function M.new(api)
     return true
   end
 
+  local function tiled_problem()
+    local youtube, discord, btop = reconcile()
+    for _, item in ipairs({ {"YouTube", youtube}, {"Discord", discord}, {"btop", btop} }) do
+      if not item[2] then return item[1] .. " window is absent." end
+      if item[2].floating ~= false then return item[1] .. " window is floating or its tiling state is unknown." end
+    end
+  end
+
   local advance
   local function defer_advance()
     local timer
     timer = hl.timer(function()
-      timer:set_enabled(false)
-      advance()
+      local ok = pcall(function() timer:set_enabled(false); advance() end)
+      if not ok then finish("failure", "Dashboard callback failed.") end
     end, { timeout = 1, type = "oneshot" })
     table.insert(state.deferred, timer)
   end
@@ -256,16 +276,18 @@ function M.new(api)
     state.busy = true
     local ok, err = xpcall(function()
       local youtube, discord, btop = reconcile()
+      if state.report then pcall(state.report, "running", "Checking dashboard windows.") end
       -- Never alter a tree containing an unrelated mapped window.  Discord's
       -- own startup windows are tolerated while its main window is pending.
       local unrelated = blocked_by_unrelated()
       if unrelated then
-        finish(unrelated_message(unrelated))
+        finish("failure", unrelated_message(unrelated))
         return
       end
       if not youtube then return end
       if not state.launched.discord then
         focus(youtube); layout("preselect d")
+        if state.report then pcall(state.report, "running", "Launching Discord.") end
         launch("discord", o.launch("discord"))
         return
       end
@@ -273,54 +295,150 @@ function M.new(api)
       if not state.launched.btop then
         focus(youtube); layout("splitratio 1 exact")
         focus(discord); layout("preselect d")
+        if state.report then pcall(state.report, "running", "Launching btop.") end
         launch("btop", o.launch("omarchy launch tui btop"))
         return
       end
       if not btop then return end
       if find(is_discord_startup) then return end
-      if arrange_partial() then finish() else
-        finish(unrelated_message(blocked_by_unrelated()))
+      if btop.floating == true then
+        -- Use the reconciled window itself, never the focused window or a class selector.
+        local tiled, result = pcall(function()
+          return hl.dispatch(hl.dsp.window.float({ action = "off", window = btop }))
+        end)
+        if not tiled or result == false then
+          finish("failure", "Dashboard could not tile the captured btop window.")
+          return
+        end
+      end
+      local problem = tiled_problem()
+      if problem then finish("failure", "Dashboard not arranged: " .. problem); return end
+      if arrange_partial() then
+        problem = tiled_problem()
+        if problem then finish("failure", "Dashboard not arranged: " .. problem)
+        else finish("success", "Dashboard arranged.") end
+      else
+        finish("failure", unrelated_message(blocked_by_unrelated()))
       end
     end, debug.traceback)
     state.busy = false
-    if not ok then finish("Boot dashboard failed; LG workspace 1 may be partially arranged.") end
+    if not ok then finish("failure", "Boot dashboard failed; LG workspace 1 may be partially arranged.") end
   end
 
-  function state:start()
-    if not consume_boot(os.getenv("HOME") or "") then return end
-    workspace = M.workspace(hl, o)
-    if not workspace then
-      notify("Boot dashboard skipped: HDMI-A-1 is unavailable.")
-      return
+  function state:start(report)
+    local function report_with_windows(result, message)
+      if not report then return end
+      local ok, details = pcall(function()
+        if not workspace then return "youtube=unknown discord=unknown btop=unknown" end
+        local youtube, discord, btop = find(is_youtube), find(is_discord), find(is_btop)
+        local function observed(window) return window and "observed" or "missing" end
+        return "youtube=" .. observed(youtube) .. " discord=" .. observed(discord) .. " btop=" .. observed(btop)
+      end)
+      report(result, (message or "") .. " " .. (ok and details or "youtube=unknown discord=unknown btop=unknown"))
     end
-    launch("youtube", o.launch(o.launch_webapp("https://youtube.com")))
-    state.deadline = hl.timer(function()
-      if state.done then return end
-      local ok = xpcall(function()
-        reconcile()
-        local unrelated = blocked_by_unrelated()
-        if unrelated then
-          finish(unrelated_message(unrelated))
-        elseif arrange_partial() then
-          finish("Boot dashboard incomplete; arranged available apps on LG workspace 1.")
-        else
-          finish("Boot dashboard incomplete; LG workspace 1 was left unchanged.")
+    state.report = report_with_windows
+    local function refuse(reason)
+      state.done = true
+      pcall(state.report, "refusal", reason)
+      return false, reason
+    end
+    if active_run then return refuse("Another dashboard run is active.") end
+    local ok, reason = xpcall(function()
+      workspace = M.workspace(hl, o)
+      if not workspace then return "HDMI-A-1 is unavailable." end
+      for _, window in ipairs(hl.get_workspace_windows(workspace) or {}) do
+        if window.mapped then
+          return "LG workspace 1 contains a mapped window (class=" .. tostring(window.class or "unknown") ..
+            ", workspace=" .. workspace .. ")."
         end
-      end, debug.traceback)
-      if not ok then finish("Boot dashboard failed; LG workspace 1 may be partially arranged.") end
-    end, { timeout = DEADLINE_MS, type = "oneshot" })
-    for _, event in ipairs({ "window.open", "window.class", "window.title", "window.close", "window.destroy" }) do
-      table.insert(state.subscriptions, hl.on(event, defer_advance))
-    end
-    defer_advance()
+      end
+      for _, window in ipairs(hl.get_windows()) do
+        if dashboard_transient(window) then
+          local location = window.workspace and (window.workspace.name or window.workspace.id) or "unknown"
+          return "A dashboard app window already exists (class=" .. tostring(window.class or "unknown") ..
+            ", workspace=" .. tostring(location) .. ")."
+        end
+      end
+    end, debug.traceback)
+    if not ok then return refuse("Unable to inspect dashboard prerequisites.") end
+    if reason then return refuse(reason) end
+    active_run = state
+    local started = xpcall(function()
+      state.report("running", "Launching YouTube.")
+      state.deadline = hl.timer(function()
+        if state.done then return end
+        local timeout_ok = xpcall(function()
+          reconcile()
+          local unrelated = blocked_by_unrelated()
+          if not unrelated then arrange_partial() end
+          finish("timeout", "Dashboard timed out; launched windows were left in place.")
+        end, debug.traceback)
+        if not timeout_ok then finish("failure", "Dashboard failed during timeout cleanup.") end
+      end, { timeout = DEADLINE_MS, type = "oneshot" })
+      for _, event in ipairs({ "window.open", "window.class", "window.title", "window.close", "window.destroy" }) do
+        table.insert(state.subscriptions, hl.on(event, function()
+          local callback_ok = pcall(defer_advance)
+          if not callback_ok then finish("failure", "Dashboard event handling failed.") end
+        end))
+      end
+      launch("youtube", o.launch(o.launch_webapp("https://youtube.com")))
+      defer_advance()
+    end, debug.traceback)
+    if not started then finish("failure", "Dashboard failed to start."); return false, "Dashboard failed to start." end
+    return true
   end
 
   return state
 end
 
+-- Returns false without touching an existing status file on invalid/reused IDs
+-- or I/O failure. The status file is a single line: STATE<TAB>message.
+local function submit(id, startup)
+  local ok, result, detail = pcall(function()
+    local path = status_path(id)
+    if not path then return false, "Invalid request ID or XDG_RUNTIME_DIR." end
+    local existing = io.open(path, "r")
+    if existing then existing:close(); return false, "Request ID already exists." end
+    local function report(status, message)
+      local temporary = path .. ".tmp"
+      local file = assert(io.open(temporary, "w"))
+      local wrote = file:write(status, "\t", (message or ""):gsub("[\r\n\t]", " "), "\n")
+      local closed = file:close()
+      assert(wrote and closed)
+      assert(os.rename(temporary, path))
+      if startup and status == "refusal" then
+        pcall(function() hl.exec_cmd(o.notify(message)) end)
+      end
+    end
+    report("pending", "Checking prerequisites.")
+    return M.new({ hl = hl, o = o }):start(report)
+  end)
+  if not ok then return false, "Dashboard request I/O failed." end
+  return result, detail
+end
+
+function M.run(id)
+  return submit(id, false)
+end
+
+local startup_serial = 0
 function M.install()
-  local dashboard = M.new({ hl = hl, o = o })
-  hl.on("hyprland.start", function() dashboard:start() end)
+  hl.on("hyprland.start", function()
+    pcall(function()
+      if consume_boot(os.getenv("HOME") or "") then
+        local id, path
+        repeat
+          startup_serial = startup_serial + 1
+          id = "startup-" .. tostring(os.time()) .. "-" .. tostring(startup_serial)
+          path = status_path(id)
+          if not path then return end
+          local existing = io.open(path, "r")
+          if existing then existing:close() else break end
+        until false
+        submit(id, true)
+      end
+    end)
+  end)
 end
 
 return M
