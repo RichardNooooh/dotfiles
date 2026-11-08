@@ -25,7 +25,7 @@
 
 -- Logitech MX Keys examples:
 -- o.bind("SUPER + SHIFT + S", nil, "omarchy-capture-screenshot")
--- o.bind("SUPER + H", nil, "voxtype record toggle")
+-- o.bind("SUPER + H", nil, "omarchy-dictation toggle")
 -- o.bind("SUPER + PERIOD", nil, "omarchy-shell shell toggle omarchy.emojis")
 
 -- Replace Omarchy's SUPER+J/K/L defaults with Vim-style focus. The original
@@ -72,33 +72,28 @@ o.bind("SUPER + SHIFT + SLASH", "Keybindings", "omarchy-menu-keybindings")
 hl.unbind("F9")
 local dictation_held = false
 o.bind("SUPER + D", "Start dictation (push-to-talk)", function()
-  if not dictation_held then
-    dictation_held = true
-    hl.exec_cmd("voxtype record start")
-  end
+	if not dictation_held then
+		dictation_held = true
+		hl.exec_cmd("omarchy-dictation start")
+	end
 end)
 -- Super may be released before D. Only stop a recording started by this chord,
 -- and let ordinary D releases reach applications without issuing stop commands.
 -- transparent prevents Super release from shadowing this listener while D is held.
 o.bind("D", "Stop dictation (push-to-talk)", function()
-  if dictation_held then
-    dictation_held = false
-    hl.exec_cmd("voxtype record stop")
-  end
+	if dictation_held then
+		dictation_held = false
+		hl.exec_cmd("omarchy-dictation stop")
+	end
 end, { release = true, ignore_mods = true, non_consuming = true, transparent = true })
-
--- Voxtype's output hooks isolate synthetic typing from held Super modifiers.
--- Do not enter this submap during recording: D release must still stop it.
-hl.define_submap("voxtype_suppress", function()
-  for _, key in ipairs({ "SUPER_L", "SUPER_R", "Control_L", "Control_R", "Alt_L", "Alt_R", "Shift_L", "Shift_R" }) do
-    o.bind(key, nil, "true")
-  end
-  -- Upstream warns that binding Escape here drops wtype's first character.
-  o.bind("F12", "Exit Voxtype output protection", hl.dsp.submap("reset"))
-end)
 
 -- Dictation keys from before Alt + Space and Right Alt became the defaults.
 -- Remove these lines to give the keys back to applications.
 if o.dictation_installed and o.dictation_installed() then
-  o.bind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
+	o.bind("SUPER + CTRL + X", "Toggle dictation", "omarchy-dictation toggle")
 end
+
+-- Discord
+o.bind("Pause", "Discord: toggle mute", hl.dsp.global("discord:discord-toggle-mute"))
+
+o.bind("Scroll_Lock", "Discord: toggle deafen", hl.dsp.global("discord:discord-toggle-deafen"))

@@ -1,0 +1,18 @@
+{
+  "autoVocabCaptureEnabled": true,
+  "cancelRecordingShortcut": "Escape",
+  "launchAtLogin": true,
+  "linux": {
+    "asrBackend": "auto",
+    "cleanupGpuLayers": 99,
+    "languageModelID": "s1-mini",
+    "mousePushToTalkShortcut": "",
+    "vocabularyBackend": "auto",
+    "voiceModelID": "parakeet-tdt-0.6b-v3-q4"
+  },
+  "p2t": false,
+  "pushToTalkShortcut": "",
+  "recordingPreservationPeriod": 0,
+  "toggleRecordingShortcut": "Alt+Space",
+  "useDefaultInputDevice": true
+}

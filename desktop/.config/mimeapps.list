@@ -8,6 +8,7 @@ x-scheme-handler/mailto=HEY.desktop
 x-scheme-handler/aether=li.oever.aether.url-handler.desktop
 x-scheme-handler/superproductivity=superproductivity.desktop
 video/mp4=vlc.desktop
+x-scheme-handler/superwhisper=superwhisper-url.desktop
 
 [Added Associations]
 video/mp4=vlc.desktop;

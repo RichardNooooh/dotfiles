@@ -11,6 +11,13 @@
 # OpenCode local credentials.
 /opencode/.config/opencode/service.json
 
+# Superwhisper preferences only; generated state and credentials stay local.
+/misc/.config/superwhisper/*
+!/misc/.config/superwhisper/preferences.json
+!/misc/.config/superwhisper/settings/
+/misc/.config/superwhisper/settings/*
+!/misc/.config/superwhisper/settings/settings.json
+
 # Generated pointers; retain their external targets outside Git.
 /btop/.config/btop/themes/current.theme
 /omarchy-user/.config/omarchy/backgrounds/omawall/current.png
