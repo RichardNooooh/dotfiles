@@ -1,12 +1,60 @@
 {
   "bar": {
+    "background": "glassy",
     "layout": {
       "center": [
         {
-          "id": "omarchy.clock",
           "format": "dddd HH:mm",
           "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
           "verticalFormat": "HH\n—\nmm"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.indicators"
+        },
+        {
+          "id": "glafeara.wireguard"
+        },
+        {
+          "cities": [
+            {
+              "name": "Chicago",
+              "zone": "America/Chicago"
+            },
+            {
+              "name": "Sao Paulo",
+              "zone": "America/Sao_Paulo"
+            },
+            {
+              "name": "London",
+              "zone": "Europe/London"
+            },
+            {
+              "name": "Dubai",
+              "zone": "Asia/Dubai"
+            },
+            {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo"
+            }
+          ],
+          "id": "omarchy.elsewhen"
+        },
+        {
+          "id": "omarchy.microphone"
+        }
+      ],
+      "centerEnd": [
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "apsingh.super-productivity"
+        },
+        {
+          "id": "omarchy.system-update"
         }
       ],
       "left": [
@@ -44,60 +92,44 @@
         },
         {
           "id": "omarchy.power"
-        }
-      ],
-      "centerBegin": [
+        },
         {
-          "id": "omarchy.elsewhen",
-          "cities": [
-            {
-              "name": "Chicago",
-              "zone": "America/Chicago"
+          "autoTheme": false,
+          "displayConfig": {
+            "DP-2": {
+              "folder": "/mnt/media/Wallpapers/anime_girls/landscape",
+              "mode": "shuffle",
+              "recursive": true,
+              "scaling": "zoom"
             },
-            {
-              "name": "Sao Paulo",
-              "zone": "America/Sao_Paulo"
-            },
-            {
-              "name": "London",
-              "zone": "Europe/London"
-            },
-            {
-              "name": "Dubai",
-              "zone": "Asia/Dubai"
-            },
-            {
-              "name": "Tokyo",
-              "zone": "Asia/Tokyo"
+            "HDMI-A-1": {
+              "folder": "/mnt/media/Wallpapers/anime_girls/portrait",
+              "mode": "shuffle",
+              "recursive": true,
+              "scaling": "zoom"
             }
-          ]
-        },
-        {
-          "id": "omarchy.microphone"
-        },
-        {
-          "id": "omarchy.indicators"
-        },
-        {
-          "id": "glafeara.wireguard"
+          },
+          "id": "matjam.omawall",
+          "intervalSec": 0,
+          "perDisplayConfig": true,
+          "primaryDisplay": "DP-2",
+          "shuffleOnWake": true
         }
       ],
-      "centerEnd": [
+      "tray": [
         {
-          "id": "omarchy.weather"
-        },
-        {
-          "id": "apsingh.super-productivity"
-        },
-        {
-          "id": "omarchy.system-update"
+          "id": "superwhisper.panel"
         }
-      ],
-      "tray": []
+      ]
     },
-    "position": "top",
-    "transparent": false
+    "position": "top"
   },
+  "cloneSourceRestores": [
+    "matjam.omawall"
+  ],
+  "disabledPlugins": [
+    "omarchy.background"
+  ],
   "idle": {
     "lock": 600,
     "screensaver": 300
@@ -107,11 +139,5 @@
       "id": "io.github.elevate08.qs-bitwarden-cli"
     }
   ],
-  "version": 1,
-  "disabledPlugins": [
-    "omarchy.background"
-  ],
-  "cloneSourceRestores": [
-    "matjam.omawall"
-  ]
+  "version": 1
 }
