@@ -3,6 +3,9 @@
   "update": "disable",
   "shell": "/usr/bin/bash",
   "share": "disabled",
+  "websearch": {
+    "provider": "parallel"
+  },
   "plugins": [
     "file:///home/rnoh/.local/share/mise/installs/npm-oc-codex-multi-auth/latest/node_modules/oc-codex-multi-auth/dist"
   ],
@@ -11,12 +14,12 @@
       "mcp_search": {
         "type": "remote",
         "url": "https://mcp-search.citadel.lab.answerisnoh.dev/mcp",
-        "disabled": false,
+        "disabled": true,
         "oauth": false
       },
       "mcp_crawl": {
         "type": "local",
-        "disabled": false,
+        "disabled": true,
         "command": [
           "npx",
           "-y",
@@ -250,6 +253,9 @@
     // Repository configuration may request approval for OpenCode invocations.
     {"action": "shell", "resource": "opencode *", "effect": "deny"},
     {"action": "shell", "resource": "*/opencode *", "effect": "deny"},
+    // Allow temporary-path arguments that otherwise match the OpenCode block.
+    {"action": "shell", "resource": "* /tmp/opencode *", "effect": "allow"},
+    {"action": "shell", "resource": "* /tmp/opencode/*", "effect": "allow"},
     // Only the named custom subagents may be launched.
     {"action": "subagent", "resource": "*", "effect": "deny"},
     {"action": "subagent", "resource": "work", "effect": "allow"},
@@ -266,8 +272,8 @@
     {"action": "mcp_crawl_execute_js", "resource": "*", "effect": "deny"},
     {"action": "mcp_crawl_crawl", "resource": "*", "effect": "deny"},
     {"action": "mcp_crawl_ask", "resource": "*", "effect": "deny"},
-    // Disable built-in web search in favor of configured MCP search.
-    {"action": "websearch", "resource": "*", "effect": "deny"}
+    // Require approval for built-in Parallel web searches.
+    {"action": "websearch", "resource": "*", "effect": "ask"}
   ],
   "tool_output": {
     "max_lines": 300,
