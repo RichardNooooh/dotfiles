@@ -45,6 +45,14 @@ MODE_INDICATOR=""
 INSERT_MODE_INDICATOR=""
 ZLE_RPROMPT_INDENT=0
 
+# Herdr can keep advertising its SSH-agent symlink when no agent is attached.
+# Let OMZ reuse or start the local agent in that case, but keep live forwarding.
+if [[ -n ${HERDR_SOCKET_PATH:-} &&
+      ${SSH_AUTH_SOCK:-} == "$HERDR_SOCKET_PATH.agent" &&
+      -L $SSH_AUTH_SOCK && ! -S $SSH_AUTH_SOCK ]]; then
+  unset SSH_AUTH_SOCK
+fi
+
 zstyle ':omz:plugins:ssh-agent' agent-forwarding yes
 zstyle ':omz:plugins:ssh-agent' quiet yes
 
