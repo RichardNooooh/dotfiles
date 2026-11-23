@@ -10,7 +10,9 @@
     "sidebar": "auto",
     "scrollbar": false,
     "thinking": "hide",
-    "permissions": "autoaccept"
+    "permissions": "autoaccept",
+    "markdown": "source",
+    "verbosity": "high"
   },
   "animations": true,
   "plugins": ["./herdr-opencode"]
