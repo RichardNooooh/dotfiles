@@ -6,9 +6,6 @@
   "websearch": {
     "provider": "parallel"
   },
-  "plugins": [
-    "file:///home/rnoh/.local/share/mise/installs/npm-oc-codex-multi-auth/latest/node_modules/oc-codex-multi-auth/dist"
-  ],
   "mcp": {
     "servers": {
       "mcp_search": {
@@ -50,12 +47,14 @@
     {"action": "tool.use", "resource": "read:*.sops.yml", "effect": "deny"},
     {"action": "tool.use", "resource": "read:*.sops.yaml", "effect": "deny"},
     {"action": "tool.use", "resource": "read:*.sops.json", "effect": "deny"},
+    {"action": "tool.use", "resource": "read:*.sops.env", "effect": "deny"},
     {"action": "tool.use", "resource": "read:/home/rnoh/.local/share/homelab-secrets/**", "effect": "deny"},
     {"action": "tool.use", "resource": "read:/home/rnoh/.config/sops/**", "effect": "deny"},
     {"action": "tool.use", "resource": "read:/home/rnoh/.config/age/**", "effect": "deny"},
     {"action": "tool.use", "resource": "edit:*.sops.yml", "effect": "deny"},
     {"action": "tool.use", "resource": "edit:*.sops.yaml", "effect": "deny"},
     {"action": "tool.use", "resource": "edit:*.sops.json", "effect": "deny"},
+    {"action": "tool.use", "resource": "edit:*.sops.env", "effect": "deny"},
     {"action": "tool.use", "resource": "edit:/home/rnoh/.local/share/homelab-secrets/**", "effect": "deny"},
     {"action": "tool.use", "resource": "edit:/home/rnoh/.config/sops/**", "effect": "deny"},
     {"action": "tool.use", "resource": "edit:/home/rnoh/.config/age/**", "effect": "deny"},
@@ -253,9 +252,8 @@
     // Repository configuration may request approval for OpenCode invocations.
     {"action": "shell", "resource": "opencode *", "effect": "deny"},
     {"action": "shell", "resource": "*/opencode *", "effect": "deny"},
-    // Allow temporary-path arguments that otherwise match the OpenCode block.
-    {"action": "shell", "resource": "* /tmp/opencode *", "effect": "allow"},
-    {"action": "shell", "resource": "* /tmp/opencode/*", "effect": "allow"},
+    // Allow shell commands containing the OpenCode temporary path.
+    {"action": "shell", "resource": "*/tmp/opencode*", "effect": "allow"},
     // Only the named custom subagents may be launched.
     {"action": "subagent", "resource": "*", "effect": "deny"},
     {"action": "subagent", "resource": "work", "effect": "allow"},

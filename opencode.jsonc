@@ -3,5 +3,12 @@
   "permissions": [
     {"action": "shell", "resource": "opencode *", "effect": "ask"},
     {"action": "shell", "resource": "*/opencode *", "effect": "ask"}
-  ]
+  ],
+  "agents": {
+    "build": {
+      "permissions": [
+        {"action": "codex_switch", "resource": "*", "effect": "allow"}
+      ]
+    }
+  }
 }
