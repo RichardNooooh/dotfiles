@@ -43,3 +43,11 @@ place_dashboard()
 hl.on("hyprland.start", place_dashboard)
 hl.on("monitor.added", place_dashboard)
 o.window("^(steam_app_[0-9]+|cs2)$", { monitor = "DP-2" })
+
+-- Battle.net's settings popups reuse the main launcher's class and title.
+-- Preserve their requested size and position instead of forcing centered 1280x800 windows.
+o.window({ class = "^steam_app_battlenet$", title = "^Battle\\.net$" }, {
+  center = false,
+  size = { "window_w", "window_h" },
+  no_follow_mouse = true,
+})
