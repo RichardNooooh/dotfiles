@@ -12,5 +12,6 @@
     "thinking": "hide",
     "permissions": "autoaccept"
   },
-  "animations": true
+  "animations": true,
+  "plugins": ["./herdr-opencode"]
 }
