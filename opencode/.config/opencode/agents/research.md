@@ -3,7 +3,7 @@ description: >-
   Use for complex external documentation, dependency, and architectural research,
   along with complex independent planning.
 mode: subagent
-model: openai/gpt-6.1-sol#reasoning-high-verbosity-low
+model: openai/gpt-6.2-sol#reasoning-high-verbosity-low
 steps: 50
 permissions:
   - action: mcp_crawl_md

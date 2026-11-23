@@ -1,5 +1,5 @@
 ---
-description: "Use for implementation, refactoring, tests, validation, and other non-specialized work."
+description: "Use for implementation, refactoring, tests, and other non-specialized work."
 mode: subagent
 model: openai/gpt-6.1-terra#reasoning-medium-verbosity-low
 permissions:

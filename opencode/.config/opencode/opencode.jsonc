@@ -262,6 +262,7 @@
     {"action": "subagent", "resource": "research", "effect": "allow"},
     {"action": "subagent", "resource": "explore", "effect": "allow"},
     {"action": "subagent", "resource": "review", "effect": "allow"},
+    {"action": "subagent", "resource": "consult", "effect": "ask"},
     // Named MCP restrictions override wildcard grants.
     {"action": "mcp_search_searxng_search_suggestions", "resource": "*", "effect": "deny"},
     {"action": "mcp_search_searxng_instance_info", "resource": "*", "effect": "deny"},
@@ -307,7 +308,7 @@
             }
           ]
         },
-        "gpt-6.1-sol": {
+        "gpt-6.2-sol": {
           "variants": [
             {
               "id": "reasoning-high-verbosity-low",
