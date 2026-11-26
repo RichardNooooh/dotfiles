@@ -77,7 +77,7 @@ The user may need to restart the kernel — but try known workarounds first.
 `df.to_pandas()` fails with `ModuleNotFoundError: pa.Table requires 'pyarrow'`.
 
 **Workaround** — if this error occurs after installing pyarrow mid-session,
-run the following via `execute-code` (scratchpad), NOT in a cell. The patch
+run the following via `marimo pair execute` (scratchpad), NOT in a cell. The patch
 mutates the cached module object in the running kernel, so it doesn't need to
 persist in the notebook.
 

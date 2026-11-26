@@ -1,12 +1,13 @@
 # Upstream
 
 - Repository: https://github.com/marimo-team/marimo-pair
-- Revision: `cc32d4eecb21c4bc9bdb79c5d987325f327a2f1c`
+- Tag: `v0.1.0`
+- Commit: `bd99ed177ea898b9e8ca627ecc6dee2972ffc5ca`
 - Source directory: `skills/marimo-pair/`
-- License: Apache-2.0; upstream license included in `LICENSE`.
-- Local changes: none.
-
-To update, review a new upstream revision, replace this skill's upstream files and
-license, and update the revision above. Keep `reference/` and `scripts/` with
-`SKILL.md`. Validate the Bash scripts and test pairing against the installed marimo
-version: the live notebook API is private and can change.
+- License: Apache-2.0; the upstream repository license is included in `LICENSE`.
+- Runtime: use the native `marimo pair` CLI with marimo 0.26 or newer.
+- Local deviations:
+  - Omitted the deprecated `scripts/discover-servers.sh` and
+    `scripts/execute-code.sh`; use the native CLI instead.
+  - Replaced the stale `execute-code` reference in `reference/gotchas.md` with
+    `marimo pair execute`, preserving its scratchpad explanation.
