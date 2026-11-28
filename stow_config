@@ -11,7 +11,7 @@ requested_packages() {
       [ -n "$package" ] && printf '%s\n' "$package"
     done
   else
-    printf '%s\n' bin btop desktop zsh mise starship-zsh ghostty tmux hypr nvim opencode omarchy-user herdr misc
+    printf '%s\n' agents bin btop desktop zsh mise starship-zsh ghostty tmux hypr nvim opencode omarchy-user herdr misc
   fi
 }
 
@@ -37,6 +37,8 @@ validate_packages() {
 
 prepare_shared_ancestors() {
   for relative in \
+    .agents \
+    .agents/skills \
     .config \
     .local \
     .local/bin \
