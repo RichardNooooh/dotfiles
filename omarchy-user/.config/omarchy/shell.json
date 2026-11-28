@@ -85,6 +85,9 @@
           "id": "omarchy.network"
         },
         {
+          "id": "omarchy.mv7plus"
+        },
+        {
           "id": "omarchy.audio"
         },
         {
@@ -124,12 +127,6 @@
     },
     "position": "top"
   },
-  "cloneSourceRestores": [
-    "matjam.omawall"
-  ],
-  "disabledPlugins": [
-    "omarchy.background"
-  ],
   "idle": {
     "lock": 600,
     "screensaver": 300

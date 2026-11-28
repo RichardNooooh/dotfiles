@@ -63,7 +63,6 @@
     {"action": "tool.use", "resource": "external_directory:/home/rnoh/.config/age/**", "effect": "deny"},
     {"action": "tool.use", "resource": "shell:*sops*", "effect": "deny"},
     {"action": "tool.use", "resource": "shell:age *", "effect": "deny"},
-    {"action": "tool.use", "resource": "shell:* age *", "effect": "deny"},
     {"action": "tool.use", "resource": "shell:*age-keygen*", "effect": "deny"},
     {"action": "tool.use", "resource": "shell:*HOMELAB_SECRETS_DIR*", "effect": "deny"},
     {"action": "tool.use", "resource": "shell:*homelab-secrets*", "effect": "deny"},
