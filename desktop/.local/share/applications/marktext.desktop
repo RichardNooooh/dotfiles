@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=MarkText
+Comment=Markdown editor
+Exec=/home/rnoh/.local/bin/marktext %f
+Icon=/home/rnoh/.local/share/marktext/marktext.png
+Terminal=false
+Categories=Utility;TextEditor;
+MimeType=text/markdown;

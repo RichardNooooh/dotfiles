@@ -101,14 +101,23 @@
           "displayConfig": {
             "DP-2": {
               "folder": "/mnt/media/Wallpapers/anime_girls/landscape",
-              "mode": "shuffle",
+              "mode": "single",
               "recursive": true,
-              "scaling": "zoom"
+              "scaling": "zoom",
+              "pinned": "/mnt/media/Wallpapers/anime_girls/landscape/normal/wallhaven-72yzje_2560x1440.png"
             },
             "HDMI-A-1": {
               "folder": "/mnt/media/Wallpapers/anime_girls/portrait",
-              "mode": "shuffle",
+              "mode": "single",
               "recursive": true,
+              "scaling": "zoom",
+              "pinned": "/mnt/media/Wallpapers/anime_girls/portrait/normal/wallhaven-rqpy21_1080x2560.png"
+            },
+            "all": {
+              "folder": "/mnt/media/Wallpapers/anime_girls",
+              "recursive": true,
+              "mode": "shuffle",
+              "pinned": "",
               "scaling": "zoom"
             }
           },
@@ -136,5 +145,11 @@
       "id": "io.github.elevate08.qs-bitwarden-cli"
     }
   ],
-  "version": 1
+  "version": 1,
+  "disabledPlugins": [
+    "omarchy.background"
+  ],
+  "cloneSourceRestores": [
+    "matjam.omawall"
+  ]
 }
