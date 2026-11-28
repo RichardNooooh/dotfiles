@@ -72,6 +72,7 @@ When the **words** or focused process, not the wider route, are the problem, loa
 
 Off the main flow entirely.
 
+- **`/design-plan`** — read-only planning workflow bound to the `plan` agent. Researches the codebase, aligns on open decisions, and writes a detailed Markdown implementation plan artifact to `~/.opencode/plan/<slug>/implementation-plan.md` for approval before switching to `build` or `/execute-plan`.
 - **`/grill-me`** — the same relentless interview as `/grill-with-docs`, but for when I have **no codebase**. Stateless: it saves nothing locally, builds no `CONTEXT.md`. Reach for it to sharpen any plan or design that doesn't live in a repo.
 - Load **`prototype`** — a small, throwaway program that answers one design question: does this state model feel right, or what should this UI look like. Throwaway from day one — keep the answer, delete the code. It's the detour in step 2 of the main flow, but reach for it any time a design question is hard to settle on paper.
 - **`/teach`** — learn a concept over multiple sessions, using the current directory as a stateful workspace.

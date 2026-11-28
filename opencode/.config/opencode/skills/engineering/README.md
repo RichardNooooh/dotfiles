@@ -5,6 +5,7 @@ Engineering workflows and loadable skills for taking work from an idea to a revi
 ## Slash Workflows
 
 - **[ask-skills](../../commands/ask-skills.md)** - Route a situation to the right workflow or loadable skill.
+- **[design-plan](../../commands/design-plan.md)** - Research a task in read-only Plan mode, align on decisions, and write a detailed implementation plan artifact to `~/.opencode/plan/<slug>/implementation-plan.md`.
 - **[grill-with-docs](../../commands/grill-with-docs.md)** - Relentlessly sharpen a plan or design while building its domain glossary and ADRs.
 - **[implement](../../commands/implement.md)** - Implement work from a spec or tickets, using TDD at agreed seams and a final code review; commit only when the user explicitly requests it.
 - **[improve-codebase-architecture](../../commands/improve-codebase-architecture.md)** - Scan a codebase for deepening opportunities, present them in a visual HTML report, then grill through a selected candidate.

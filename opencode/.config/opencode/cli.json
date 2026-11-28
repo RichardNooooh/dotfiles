@@ -12,7 +12,7 @@
     "thinking": "hide",
     "permissions": "autoaccept",
     "markdown": "source",
-    "verbosity": "high"
+    "verbosity": "low"
   },
   "animations": true,
   "plugins": ["./herdr-opencode"]

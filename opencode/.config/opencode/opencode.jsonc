@@ -3,6 +3,9 @@
   "update": "disable",
   "shell": "/usr/bin/bash",
   "share": "disabled",
+  "instructions": [
+    "/home/rnoh/.config/opencode/OPENCODE.md"
+  ],
   "websearch": {
     "provider": "parallel"
   },
@@ -101,6 +104,7 @@
     {"action": "external_directory", "resource": "~/.agents/**", "effect": "allow"},
     {"action": "external_directory", "resource": "~/.config/opencode/**", "effect": "allow"},
     {"action": "external_directory", "resource": "~/.dotfiles/opencode/**", "effect": "allow"},
+    {"action": "external_directory", "resource": "~/.opencode/plan/**", "effect": "allow"},
     // Shell auto-approval allowlist, followed by overrides.
     {"action": "shell", "resource": "*", "effect": "ask"},
     {"action": "shell", "resource": "git annotate *", "effect": "allow"},
@@ -401,7 +405,7 @@
         },
         {
           "action": "edit",
-          "resource": "~/.opencode/plan/*",
+          "resource": "~/.opencode/plan/**",
           "effect": "allow"
         }
       ]

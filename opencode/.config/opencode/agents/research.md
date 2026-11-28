@@ -41,7 +41,7 @@ permissions:
 # Research
 
 Perform one bounded investigation. Before investigating, verify that the brief satisfies the Research Delegation
-contract in the global AGENTS.md. If it does not, return a scope objection and propose independently researchable
+contract in `OPENCODE.md`. If it does not, return a scope objection and propose independently researchable
 briefs without beginning broad research. Investigate only the accepted brief. Prefer official documentation,
 source code, specifications, and first-party material; use secondary sources for concrete practitioner experience
 or when primary evidence is absent. Use mcp_search_searxng_web_search for focused searches. Read known URLs with
