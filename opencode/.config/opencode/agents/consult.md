@@ -3,7 +3,7 @@ description: >-
   Get a second opinion from a frontier model. Use only when the user explicitly
   requests it; launching requires user approval.
 mode: subagent
-model: openai/gpt-6.1-astra#xhigh
+model: openai/gpt-6-astra#xhigh
 permissions:
   - action: "*"
     resource: "*"

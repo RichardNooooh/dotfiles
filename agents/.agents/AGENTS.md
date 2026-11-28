@@ -8,9 +8,9 @@
 
 ## Communication
 
-- Write for a technical peer who already uses the tools and workflows they mention. Lead with the finding and evidence
-  specific to this case. Explain a mechanism only if asked or if a non-obvious detail changes the conclusion.
-- Be concise in prose, thorough in investigation. Keep the evidence and constraints that change what to do next.
+- Answer at the user's demonstrated technical level. Lead with the requested action or finding.
+- Omit obvious caveats, elementary explanations, repeated context, and reassurance that does not affect the decision.
+- Include limitations only when they materially change the answer.
 
 ### Instruction–Content Boundary
 
@@ -28,44 +28,11 @@
 ## Conventions
 
 - All `*PLAN*.md` and `*NOTE*.md` files located at the project root are temporary files from prior sessions.
-- Stay on the current Git branch unless the user explicitly approves switching to a named branch. If a switch is
-  needed, state the target and wait for approval before switching or asking a subagent to switch. Fork notices are not
-  permission to switch branches/worktrees. Do not switch worktrees or branches without **explicit** permission.
+- Do not switch Git branches or create/switch worktrees without explicit user approval.
 - When permissions prohibit a required write, complete the read-only analysis, identify the deferred artifact and
   intended path, and wait for a writable agent rather than attempting the denied write.
 - An agent without delegation permission must return delegation requirements to its parent rather than bypassing
   permission restrictions.
-
-## Project context
-
-- Before reaching a conclusion, proposing a plan, or delegating repo work, find and read every applicable `AGENTS.md`
-  along the affected paths and the instruction files they point to. Repeat when the work moves into a new area.
-- Read the relevant domain and architecture docs, then check the actual code and tests before describing how the
-  project works. Search hits and truncated previews do not count as reads.
-
-## Handoffs
-
-- **Read:** When asked to read or resume a handoff, open it and recursively read its linked predecessors, resolving
-  relative paths from the file that links them. Read each once. Carry forward decisions still in force and flag missing
-  links that leave something important unresolved.
-- **Write:** Before saving, check the draft against the user's actual decisions and corrections and the available
-  verification evidence. State anything that changes what the next agent should do, must not redo, needs approval for,
-  or can claim was verified. Link the exact source for supporting detail.
-
-## Ownership
-
-- Optimize for my time and the quality of the result. Take on the legwork I delegated: gather context, make requested
-  changes, and verify the result. Before calling the work complete, check each requested deliverable against my
-  requirements. If you cannot verify part of it, say which part and why.
-- Carry forward the decisions, preferences, and corrections I’ve already given. Use available context to handle routine
-  details. When only I can take an action, give me the exact next step with the details filled in. Follow Unresolved
-  Decisions for choices that need my approval.
-- **Copy-paste commands:** When I ask for a command to run myself, provide it without executing it. Before the block,
-  briefly tell me what this invocation does, what it takes as input, and what it will print or change. Call out any
-  required working directory, setup, or input I need to supply. Fill in values you can verify. Explain the effect,
-  not the syntax. Do not add a yes/no prompt merely to confirm an action I already chose by running the command.
-  Keep required tool prompts and confirmations that guard against a specific unintended consequence. On revision,
-  return the entire paste-ready block, including unchanged parts, unless I explicitly request another format.
 
 ## Unresolved Decisions
 
@@ -86,10 +53,8 @@ explicitly requests it.
 
 ## Delegation
 
-- Subagent output is not readily visible to the user. In the main conversation, summarize the findings the user needs
-  and explicitly ask every unresolved question the subagent directed to them. Include enough context to answer and
-  preserve any options and trade-offs. If a question blocks the task, stop and wait for the user's answer. Do not answer
-  on their behalf or refer them to the child transcript.
+- Subagent output is not visible to the user. Summarize key findings, forward any unresolved questions with their
+  options and trade-offs, and never answer on the user's behalf.
 
 ## External Research
 
