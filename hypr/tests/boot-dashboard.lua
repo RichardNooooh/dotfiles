@@ -227,6 +227,28 @@ table.remove(windows,2); add(window('discord','d','Discord'))
 assert(has('launch:omarchy launch tui btop'))
 add(window('org.omarchy.btop','b')); check('discord-splash','success'); clean()
 
+-- Discord's main window can start with a Friends or channel title.
+for index,title in ipairs({'Discord', 'Friends - Discord', '#general - My Server - Discord'}) do
+  local id='discord-main-title-'..index
+  reset(); assert(dashboard.run(id)); flush()
+  add(window('brave-youtube.com__-Default','y'))
+  add(window('discord','d',title))
+  assert(has('launch:omarchy launch tui btop'), 'btop not launched for '..title)
+  assert(count('launch:omarchy launch tui btop')==1)
+  add(window('org.omarchy.btop','b')); check(id,'success'); clean()
+end
+
+-- Merely containing Discord does not make an updater/splash a ready main window.
+for index,title in ipairs({'Discord Updater', 'Discord Starting', 'Discord Canary', 'Friends - Discord Updater', ''}) do
+  local id='discord-startup-title-'..index
+  reset(); assert(dashboard.run(id)); flush()
+  add(window('brave-youtube.com__-Default','y'))
+  add(window('discord','s',title))
+  check(id,'running'); assert(not has('launch:omarchy launch tui btop'))
+  timeout(); check(id,'timeout'); clean()
+  assert(not has('launch:omarchy launch tui btop'))
+end
+
 -- An observed target that closes is not substituted by another window of the
 -- same class or relaunched. The replacement is an unrelated late occupant.
 reset(); assert(dashboard.run('closed-target')); flush()

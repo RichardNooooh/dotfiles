@@ -41,7 +41,9 @@ local function is_youtube(window)
   return window.mapped and window.class == "brave-youtube.com__-Default"
 end
 local function is_discord(window)
-  return window.mapped and window.class == "discord" and window.initial_title == "Discord"
+  local title = window.initial_title or ""
+  return window.mapped and window.class == "discord" and
+    (title == "Discord" or title:match(" %- Discord$") ~= nil)
 end
 local function is_discord_owned(window)
   return window.mapped and window.class == "discord"

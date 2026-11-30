@@ -44,6 +44,9 @@ hl.on("hyprland.start", place_dashboard)
 hl.on("monitor.added", place_dashboard)
 o.window("^(steam_app_[0-9]+|cs2)$", { monitor = "DP-2" })
 
+-- Open Bitwarden on the Dell's current workspace, regardless of connector.
+o.window("^Bitwarden$", { monitor = "desc:Dell Inc. Dell S2417DG #ASM4NFO2WRbd" })
+
 -- Battle.net's settings popups reuse the main launcher's class and title.
 -- Preserve their requested size and position instead of forcing centered 1280x800 windows.
 o.window({ class = "^steam_app_battlenet$", title = "^Battle\\.net$" }, {
