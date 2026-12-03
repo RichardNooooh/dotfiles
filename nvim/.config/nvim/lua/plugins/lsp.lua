@@ -96,7 +96,15 @@ return {
         end,
       })
       vim.lsp.config('gopls', {})
-      vim.lsp.config('ols', {})
+      vim.lsp.config('ols', {
+        init_options = {
+          enable_inlay_hints = true,
+          enable_inlay_hints_params = true,
+          enable_inlay_hints_default_params = true,
+          enable_inlay_hints_implicit_return = true,
+          enable_inlay_hints_optional_result = true,
+        },
+      })
       vim.lsp.config('ansiblels', {
         filetypes = { 'yaml.ansible' },
         root_markers = { 'ansible.cfg', '.git' },
