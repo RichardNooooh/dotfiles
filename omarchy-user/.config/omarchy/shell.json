@@ -20,26 +20,35 @@
         {
           "cities": [
             {
-              "name": "Chicago",
-              "zone": "America/Chicago"
+              "lat": 45.52345,
+              "lon": -122.67621,
+              "name": "Portland",
+              "region": "Oregon, US",
+              "zone": "America/Los_Angeles"
             },
             {
-              "name": "Sao Paulo",
-              "zone": "America/Sao_Paulo"
+              "name": "New York",
+              "zone": "America/New_York"
             },
             {
-              "name": "London",
-              "zone": "Europe/London"
+              "name": "Seoul",
+              "zone": "Asia/Seoul"
             },
             {
-              "name": "Dubai",
-              "zone": "Asia/Dubai"
-            },
-            {
-              "name": "Tokyo",
-              "zone": "Asia/Tokyo"
+              "lat": 56,
+              "lon": 10,
+              "name": "Denmark",
+              "region": "DK",
+              "zone": "Europe/Copenhagen"
             }
           ],
+          "here": {
+            "lat": 32.72541,
+            "lon": -97.32085,
+            "name": "Fort Worth",
+            "region": "Texas, US",
+            "zone": "America/Chicago"
+          },
           "id": "omarchy.elsewhen"
         },
         {
@@ -49,9 +58,6 @@
       "centerEnd": [
         {
           "id": "omarchy.weather"
-        },
-        {
-          "id": "apsingh.super-productivity"
         },
         {
           "id": "omarchy.system-update"
@@ -71,9 +77,6 @@
         },
         {
           "id": "omarchy.keyboard-layout"
-        },
-        {
-          "id": "omarchy.agents"
         },
         {
           "id": "omarchy.bluetooth"
@@ -101,23 +104,23 @@
           "displayConfig": {
             "DP-2": {
               "folder": "/mnt/media/Wallpapers/anime_girls/landscape",
-              "mode": "single",
+              "mode": "shuffle",
+              "pinned": "/mnt/media/Wallpapers/anime_girls/landscape/normal/wallhaven-1ppld1_2560x1440.png",
               "recursive": true,
-              "scaling": "zoom",
-              "pinned": "/mnt/media/Wallpapers/anime_girls/landscape/normal/wallhaven-72yzje_2560x1440.png"
+              "scaling": "zoom"
             },
             "HDMI-A-1": {
               "folder": "/mnt/media/Wallpapers/anime_girls/portrait",
-              "mode": "single",
+              "mode": "shuffle",
+              "pinned": "/mnt/media/Wallpapers/anime_girls/portrait/normal/wallhaven-7j19j9_1080x2560.png",
               "recursive": true,
-              "scaling": "zoom",
-              "pinned": "/mnt/media/Wallpapers/anime_girls/portrait/normal/wallhaven-rqpy21_1080x2560.png"
+              "scaling": "zoom"
             },
             "all": {
               "folder": "/mnt/media/Wallpapers/anime_girls",
-              "recursive": true,
               "mode": "shuffle",
               "pinned": "",
+              "recursive": true,
               "scaling": "zoom"
             }
           },
@@ -131,10 +134,22 @@
       "tray": [
         {
           "id": "superwhisper.panel"
+        },
+        {
+          "id": "asdfsnlr.omarazer"
         }
       ]
     },
     "position": "top"
+  },
+  "cloneSourceRestores": [
+    "matjam.omawall"
+  ],
+  "disabledPlugins": [
+    "omarchy.background"
+  ],
+  "dock": {
+    "visibility": "off"
   },
   "idle": {
     "lock": 600,
@@ -145,11 +160,5 @@
       "id": "io.github.elevate08.qs-bitwarden-cli"
     }
   ],
-  "version": 1,
-  "disabledPlugins": [
-    "omarchy.background"
-  ],
-  "cloneSourceRestores": [
-    "matjam.omawall"
-  ]
+  "version": 1
 }

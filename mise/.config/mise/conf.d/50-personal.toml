@@ -16,7 +16,7 @@ experimental = false
 uv_venv_auto = true
 
 [env]
-CRAWL4AI_API_TOKEN = { value = "{{ exec(command='sops --decrypt ~/.local/share/homelab-secrets/docker/citadel/web-research/crawl4ai-api-token.sops.txt') | trim }}", redact = true, tools = true }
+AGY_CLI_AUTO_COMPACT_OVERRIDE = '35%'
 
 [tasks."latex:preview"]
 description = "Render Markdown with LaTeX to a standalone HTML preview"
