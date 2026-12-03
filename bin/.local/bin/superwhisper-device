@@ -1,0 +1,110 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+die() {
+  printf 'superwhisper-device: %s\n' "$*" >&2
+  exit 1
+}
+
+usage() {
+  printf 'Usage: superwhisper-device [gpu|cpu|status]\n'
+  printf 'GPU mode is temporary. Rebooting restores the CPU-only default.\n'
+}
+
+mode=${1:-status}
+[[ $# -le 1 ]] || { usage >&2; exit 2; }
+case $mode in
+  gpu|cpu|status) ;;
+  -h|--help) usage; exit 0 ;;
+  *) usage >&2; exit 2 ;;
+esac
+
+[[ ${XDG_RUNTIME_DIR:-} == /* && -d $XDG_RUNTIME_DIR && -w $XDG_RUNTIME_DIR ]] ||
+  die 'XDG_RUNTIME_DIR is unavailable or not writable.'
+
+# This name sorts after cpu-only.conf; a runtime drop-in with the same name
+# would lose to the persistent user configuration.
+override_dir=$XDG_RUNTIME_DIR/systemd/user/superwhisper.service.d
+override=$override_dir/zz-superwhisper-device.conf
+gpu_config=$'[Service]\nEnvironment=SW_ASR_BACKEND=vulkan\nEnvironment=SW_VOCAB_BACKEND=vulkan\nEnvironment=SW_GPU_LAYERS=99'
+
+read_status() {
+  status=$(superwhisper status) || die 'Could not read Superwhisper status.'
+  jq -e 'type == "object" and (.phase | type == "string")' >/dev/null <<< "$status" ||
+    die 'Invalid Superwhisper status.'
+}
+
+show_status() {
+  if [[ -f $override ]]; then
+    printf 'Selection: GPU (temporary; reboot restores CPU)\n'
+  else
+    printf 'Selection: CPU (reboot default)\n'
+  fi
+  jq -r '
+    "Phase: \(.phase); ready: \(.ready)",
+    "Configured: transcription=\(.configuration["linux.asrBackend"].value // "unknown"), vocabulary=\(.configuration["linux.vocabularyBackend"].value // "unknown"), cleanup GPU layers=\(.configuration["linux.cleanupGpuLayers"].value // "unknown")",
+    "Workers: transcription=\(.workers.asr.backend // "unloaded"), vocabulary=\(.acoustic.worker.backend // "unloaded"), cleanup GPU layers=\(.workers.cleanup.gpu_layers_offloaded // "unknown")",
+    ((.gpu_self_check // {}) | to_entries[] | "GPU self-check (\(.key)): \(.value)")
+  ' <<< "$status"
+}
+
+if [[ $mode == status ]]; then
+  read_status
+  show_status
+  exit 0
+fi
+
+exec 9>"$XDG_RUNTIME_DIR/superwhisper-device.lock"
+flock -n 9 || die 'Another device switch is already running.'
+read_status
+jq -e '.phase == "idle"' >/dev/null <<< "$status" ||
+  die 'Superwhisper is busy. Finish or cancel the dictation before switching.'
+
+# Never replace or remove a file that was not created by this command.
+if [[ -e $override || -L $override ]]; then
+  [[ -f $override && ! -L $override && $(cat -- "$override") == "$gpu_config" ]] ||
+    die "Unrecognized runtime override; leaving it untouched: $override"
+fi
+
+if [[ $mode == gpu ]]; then
+  mkdir -p -- "$override_dir"
+  temporary=$(mktemp "$override_dir/.superwhisper-device.XXXXXX")
+  trap 'rm -f -- "$temporary"' EXIT
+  printf '%s\n' "$gpu_config" > "$temporary"
+  mv -T -- "$temporary" "$override"
+else
+  if [[ -f $override ]]; then rm -- "$override"; fi
+fi
+
+systemctl --user daemon-reload ||
+  die 'Could not reload systemd. The selection is not yet applied.'
+systemctl --user restart superwhisper.service ||
+  die 'Could not restart Superwhisper. Check systemctl --user status superwhisper.service.'
+timeout 90s superwhisper models load >/dev/null ||
+  die 'Could not load models. Run superwhisper-device status for details.'
+
+for ((attempt = 0; attempt < 90; attempt++)); do
+  read_status
+  if jq -e '.ready == true' >/dev/null <<< "$status"; then break; fi
+  sleep 1
+done
+show_status
+jq -e '.ready == true' >/dev/null <<< "$status" ||
+  die 'Models are not ready. Check the Superwhisper service journal.'
+
+if [[ $mode == gpu ]]; then
+  jq -e '
+    ((.workers.asr.backend // "") | test("vulkan"; "i")) and
+    ((.acoustic.worker.backend // "") | test("vulkan"; "i")) and
+    ((.workers.cleanup.gpu_layers_offloaded // 0) > 0) and
+    all((.gpu_self_check // {})[]; . == "ok")
+  ' >/dev/null <<< "$status" ||
+    die 'GPU acceleration was not confirmed for every worker. See status above; use superwhisper-device cpu to restore CPU.'
+else
+  jq -e '
+    ((.workers.asr.backend // "") | ascii_downcase) == "cpu" and
+    ((.acoustic.worker.backend // "") | ascii_downcase) == "cpu" and
+    ((.workers.cleanup.gpu_layers_offloaded // 0) <= 0)
+  ' >/dev/null <<< "$status" ||
+    die 'CPU processing was not confirmed for every worker. See status above.'
+fi

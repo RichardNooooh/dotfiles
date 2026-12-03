@@ -1,9 +1,32 @@
 {
   "favoriteModelIDs": [],
   "modeKeys": [],
+  "pronunciations": [],
   "replacements": [],
   "vocabulary": [
     "Omarchy",
-    "Superwhisper"
+    "Superwhisper",
+    "Richard",
+    "Noh",
+    "ADR",
+    "OpenCode",
+    "MCP",
+    "PID",
+    "PCA",
+    "CloudFlare",
+    "IAC",
+    "DNS",
+    "ASG",
+    "EC2",
+    "CDT",
+    "OpenTofu",
+    "Valkey",
+    "SSM",
+    "ISK",
+    "Everef",
+    "PostgreSQL",
+    "JupyterLab",
+    "TODO",
+    "TLS"
   ]
 }

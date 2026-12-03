@@ -14,5 +14,6 @@
   "pushToTalkShortcut": "",
   "recordingPreservationPeriod": 0,
   "toggleRecordingShortcut": "Alt+Space",
+  "tone": "balanced",
   "useDefaultInputDevice": true
 }
